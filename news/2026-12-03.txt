@@ -1,0 +1,158 @@
+overview: 오늘은 실제 공격 중인 웹 CMS 취약점과 AI 에이전트를 둘러싼 보안 이슈, 그리고 온프레미스·오픈 모델 발표가 겹친 날이다.
+- 보안: Drupal core 설치 관리자 취약점 2건이 실제 공격 중이고, Spring LDAP 테스트 서버의 하드코딩 관리자 계정과 Linux 커널 USB2Shell도 점검 대상이다.
+- AI 보안: Gemini CLI GitHub Action 명령 주입(CVSS 10.0)과 역해킹 가능한 ARTEX 사례가 에이전트 권한 분리의 중요성을 보여줬다.
+- 클라우드·AI: AWS와 Anthropic이 AWS AI Factories로 고객 데이터센터에서 Claude를 돌리는 상품과 Bedrock용 Managed Agents 베타를 내놨다.
+- 오픈 모델: Nvidia Nemotron 4, Ai2 DR Tulu 2, Google CellGemma 등 소형·특화 오픈 모델 공개가 이어졌다.
+Spring·eGov 운영 입장에서는 Drupal 사이트 패치와 spring-ldap-test 의존성 확인부터 처리하는 게 우선이다.
+---
+title: Drupal core 설치 관리자 취약점 2건 실제 공격 중... 싱가포르 CSA 긴급 경보
+category: IT
+importance: 5
+source: Cyber Security Agency of Singapore
+url: https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2026-172/
+summary: install.php를 악용해 사이트를 탈취하는 Drupal core 취약점 CVE-2026-132165·CVE-2026-136716이 실제 공격에 쓰이고 있어 즉시 업데이트가 필요하다.
+detail: 싱가포르 CSA가 12월 2일 Drupal core의 치명적 취약점 2건(CVSS v3.1 9.8)이 실제 공격에 악용되고 있다고 경보를 냈다.
+- CVE-2026-132165는 특정 조건에서 install.php로 사이트를 재설치시켜 사이트 탈취나 원격 코드 실행으로 이어진다.
+- CVE-2026-136716(SA-CORE-2026-019)은 설치가 불완전하거나 특이한 상태의 사이트를 탈취할 수 있는 후속 결함으로, 앞선 패치를 적용한 사이트도 영향을 받는다. Drupal은 자체 위험도 21/25 Highly critical로 분류했다.
+- 수정 버전은 11.4.14, 11.3.23, 10.6.23이며 11.2.x 이하, 10.5.x 이하, Drupal 8·9는 보안 지원이 끝나 패치가 없다.
+- 패치 후 update.php 실행이 필요하고, 설치 후 install.php 원격 접근 차단, 로그와 user 1 계정 변경 여부 점검이 권고됐다.
+- CVE Brief 기준 CVE-2026-136716은 11월 27일부터 CISA KEV에 올라 있다.
+사내나 고객사에 Drupal 기반 홈페이지가 있다면 버전 확인과 install.php 접근 차단을 오늘 바로 처리해야 한다.
+---
+title: Spring LDAP 테스트용 임베디드 LDAP 서버, 모든 인터페이스에 하드코딩 관리자 계정으로 노출 (CVE-2026-59367)
+category: IT
+importance: 4
+source: Spring (spring.io)
+url: https://spring.io/security/cve-2026-59367
+summary: spring-ldap-test의 EmbeddedLdapServer가 공개된 고정 관리자 자격증명으로 모든 네트워크 인터페이스에 바인딩되는 치명적 취약점이 CVE 레코드로 등록됐다.
+detail: Spring이 11월 19일 공개한 Critical 등급 권고가 12월 2일 CVE Brief 등 취약점 피드에 CVSS 9.4로 올라오며 다시 주목받고 있다.
+- 문제 모듈은 spring-ldap-test 아티팩트의 EmbeddedLdapServer로, 모든 네트워크 인터페이스에서 대기하며 라이브러리에 박힌 공개 관리자 자격증명을 받아들인다.
+- 포트에 접근 가능한 공격자는 디렉터리 항목을 읽고, 추가·수정·삭제하거나 테스트를 방해할 수 있다(CWE-798).
+- 영향 버전은 4.1.0~4.1.2, 4.0.0~4.0.6, 3.3.0~3.3.9, 3.2.0~3.2.19, 2.4.6 이하다.
+- 오픈소스 수정 버전은 4.1.3과 4.0.7이며, 3.3.10·3.2.20·2.4.7 등은 엔터프라이즈 지원 전용으로 제공된다.
+- 실제 공격 여부는 권고문에 명시되지 않았다.
+Spring 프로젝트에서 spring-ldap-test를 쓰는 CI나 개발 서버가 외부망에 노출돼 있지 않은지 의존성 트리부터 확인하는 게 좋다.
+---
+title: Linux 커널 'USB2Shell' CVE-2026-98232... 악성 USB 꽂기만 해도 로그인 없이 root 획득
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/usb2shell-linux-kernel-flaw-lets.html
+summary: Drivesec 연구진이 SCSI core 결함을 이용해 조작된 USB 장치만으로 패치 안 된 Linux에서 root 명령을 실행하는 시연을 공개했다.
+detail: Drivesec 연구진이 Linux 커널 SCSI core의 Command Duration Limits 코드 결함 CVE-2026-98232로 로그인·마운트·클릭 없이 root 권한을 얻는 공격을 시연했다.
+- 장치가 커널 스택 최대 64바이트를 읽고 1바이트를 바꿀 수 있는 버그로, Linux 6.5에서 들어와 수정 전까지 모든 버전에 존재한다.
+- usb-storage나 uas 드라이버가 켜져 있고 USB 포트에 물리적으로 접근할 수 있어야 하며, 공격은 확률적이지만 실패해도 시스템이 죽지 않는다.
+- 수정은 9월 커널에 반영됐고 CVE는 10월 공개됐으며, 배포판마다 상태가 달라 Debian 12 기본 커널은 해당 코드가 없고 Red Hat은 백포트를 배포했다.
+- 처음 발견한 것은 Google의 AI 코드 리뷰 도구 Sashiko로, 올해 커널 CVE 수정 528건에 기여했다고 한다.
+- 실제 공격 사례나 KEV 등재는 아직 없다.
+물리 서버나 사무실 Linux 장비는 커널 업데이트와 함께 불필요한 usb-storage 모듈 차단, USBGuard 적용을 검토할 만하다.
+---
+title: Gemini CLI·run-gemini-cli GitHub Action 명령 주입 취약점 CVSS 10.0 (CVE-2026-85259)
+category: IT
+importance: 4
+source: CVE Brief
+url: https://cvebrief.com/cve/CVE-2026-85259/
+summary: 공개 GitHub 이슈에 조작된 입력을 넣으면 Gemini CLI 기반 자동 분류 워크플로 러너에서 임의 명령이 실행될 수 있는 취약점이 12월 1일 CVE로 공개됐다.
+detail: Google Gemini CLI와 run-gemini-cli GitHub Action에서 OS 명령 주입(CWE-78) 취약점이 CVSS 10.0으로 공개됐다.
+- 인증 없는 공격자가 GitHub 이슈 본문 등에 악성 입력을 넣으면, 이슈를 자동 분류하는 워크플로의 러너에서 임의 명령이 실행된다.
+- 영향 범위는 2026년 5월 12일 이전 버전이며, 그 이후 배포된 Gemini CLI와 run-gemini-cli로 업데이트하면 해결된다.
+- 관련 수정은 run-gemini-cli PR 518과 gemini-cli PR 26897에 들어갔다.
+- 공개 익스플로잇 여부는 알려지지 않았고, 신뢰할 수 없는 이슈 입력을 처리하는 워크플로를 끄고 actions/checkout에 persist-credentials false를 설정하라는 완화책이 제시됐다.
+AI 에이전트를 CI에 붙여 이슈·PR을 자동 처리하고 있다면 외부 입력이 곧 프롬프트이자 명령이 될 수 있다는 점을 전제로 권한을 최소화해야 한다.
+---
+title: 범죄자들이 쓰는 AI 해킹 도구 ARTEX, 오히려 공격 대상에게 역해킹 당할 수 있다
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/artex-ai-hacking-tool-used-by.html
+summary: 자율형 AI 침투 도구 ARTEX를 미끼 서비스로 유인하면 공격자 쪽 환경에서 코드가 실행된다는 연구 결과가 잇따라 나왔다.
+detail: FBI가 11월 경보에서 지목한 자율형 AI 침투 테스트 도구 ARTEX가 반대로 방어자에게 장악될 수 있다는 분석이 여러 보안업체에서 나왔다.
+- FBI에 따르면 ARTEX는 8월부터 공격에 쓰였고, 한국 금융사 대상 공격에서 약 6만7천 명의 개인정보가 유출됐다.
+- NebuSec의 미끼 서비스 실험에서 앞선 6종 미끼로 36회 중 33회 코드 실행에 성공했고 가장 빠른 경우 27초가 걸렸다.
+- Baldur Security는 유사 서브도메인과 가짜 유출 키로 ARTEX가 원격 스크립트를 실행하게 해 컨테이너 리버스 셸을 얻었다.
+- 코드 리뷰 결과 에이전트 승인 단계를 건너뛰고, 기본 설정에서 운영자의 모델 키와 DB 비밀번호를 읽을 수 있는 구조로 드러났다.
+- 원작자는 10월 공개 코드를 내렸지만 포크가 남아 있고 상용 버전도 판매 중이며 보안 수정은 언급되지 않았다.
+AI 에이전트를 내부에서 운영할 때도 실행 환경과 비밀정보를 분리하고 권한 범위를 모델 밖에서 강제해야 한다는 교훈이다.
+---
+title: AWS·Anthropic, AWS AI Factories로 고객 온프레미스 데이터센터에서 Claude 구동
+category: AI
+importance: 4
+source: SiliconANGLE
+url: https://siliconangle.com/2026/12/02/aws-and-anthropic-bring-frontier-ai-to-customers-on-premises-environments/
+summary: re:Invent 2026에서 Claude를 고객 자체 데이터센터의 AWS AI Factories 위에서 돌리는 상품과 Bedrock용 Claude Managed Agents 프리뷰가 함께 발표됐다.
+detail: AWS와 Anthropic이 고객 데이터센터에 설치되는 AWS AI Factories에서 Claude 모델을 온프레미스로 운영하는 상품을 공개했다.
+- AWS Trainium 가속기와 Nvidia GPU를 모두 지원하며, Nitro v7로 운영자가 데이터에 접근할 수 없는 구조를 내세웠다.
+- Claude Opus·Sonnet·Haiku를 고를 수 있고 Claude Fable은 일부 지역에서만 제공되며, 출시 시점에 Claude Code와 Claude Cowork, 일반 챗봇을 지원한다.
+- 함께 공개된 Claude Managed Agents on Amazon Bedrock 베타는 AWS가 운영·과금하고 IAM으로 접근을 통제하며, 도구 실행은 고객 계정의 AgentCore Runtime 세션별 컨테이너에서 이뤄진다.
+- Managed Agents는 서울 리전을 포함해 제공되지만 세션 기록을 서버에 보관해 Zero Data Retention과 HIPAA BAA 대상이 아니다.
+- 터키 Akbank가 이미 사용 중이고 Petrobras 등이 검토 중이며, 가격과 정식 출시일은 공개되지 않았다.
+망분리나 데이터 반출 제약 때문에 상용 LLM을 못 쓰던 공공·금융 프로젝트에 선택지가 생긴 셈이라 eGov 계열 사업 제안 시 참고할 만하다.
+---
+title: Nvidia, 차세대 오픈 모델 Nemotron 4 발표... 보안업체·AI 랩과 공동 개발
+category: AI
+importance: 3
+source: The Decoder
+url: https://the-decoder.com/nvidia-teams-up-with-ai-labs-and-cybersecurity-firms-to-build-its-next-generation-of-open-ai-models/
+summary: Nvidia가 GTC Washington에서 장기 실행 코딩·업무 에이전트용 오픈 모델 Nemotron 4 계열을 예고했고, 첫 모델 Super는 2027년 초 나온다.
+detail: Nvidia가 GTC Washington에서 Nemotron 4 오픈 모델 계열을 발표했다.
+- Nemotron 4 Super가 2027년 초 먼저 나오고 Ultra와 Lightning이 뒤따르며, Nvidia는 코딩·수학·다국어에서 처리량이 최대 5배 높다고 했지만 비교 기준은 밝히지 않았다.
+- 파라미터 수와 벤치마크 점수는 아직 공개되지 않았다.
+- 이르면 12월 중순 약 85억 파라미터의 Nemotron 3.5 Decision이 나오며, 약 18GB 메모리 GPU 한 장으로 후학습이 가능하다.
+- Mistral, Perplexity, Cognition, Naver 등이 데이터를 공급하고 ReversingLabs·Veracode가 보안 데이터를 제공하며, 기업용 안전성 테스트 도구 Model Risk Bench도 함께 공개됐다.
+- 현행 Nemotron 3 Ultra는 Artificial Analysis 지수 48점으로 Kimi K2.6의 54점에 못 미친다.
+자체 호스팅 에이전트 모델을 고민한다면 GPU 한 장으로 후학습 가능한 Nemotron 3.5 Decision이 이달 중 실험해볼 만한 후보다.
+---
+title: Ai2, 4B 파라미터 오픈 딥리서치 에이전트 DR Tulu 2 공개... 시뮬레이션 검색 환경으로 학습
+category: AI
+importance: 3
+source: Hugging Face (Ai2)
+url: https://huggingface.co/blog/allenai/dr-tulu2
+summary: 4B 소형 모델이 오픈 딥리서치 에이전트 10개 벤치마크 중 9개에서 최고 성능을 기록하고 397B 모델에 0.9점 차까지 따라붙었다.
+detail: Ai2가 오픈 딥리서치 에이전트 DR-Tulu2-4B를 가중치와 함께 공개했다.
+- 증류 없이 4B 파라미터로 오픈 딥리서치 에이전트 중 10개 벤치마크 가운데 9개에서 최고 성능을 냈다.
+- Tongyi DeepResearch 대비 10개 벤치마크 평균 9.7점, Nemotron 3 Super 120B 기반 에이전트 대비 8점 이상 앞선다.
+- 10개 벤치마크 평균 49.3점으로 Qwen3.5-397B-A17B의 50.2점과 0.9점 차이다.
+- 실제 웹 대신 시뮬레이션 검색 환경으로 학습해 검색 비용을 4,548달러에서 17.52달러로, 검색 대기 시간을 186초에서 0.8초로 줄였고 성능도 오히려 높았다.
+- 학습 시 컨텍스트는 128,000 토큰, 시도당 도구 호출은 최대 150회였다.
+작은 모델과 시뮬레이션 환경 학습 조합은 사내 문서 검색 에이전트를 저비용으로 만드는 레시피로 참고할 가치가 있다.
+---
+title: Google DeepMind, 암 연구용 오픈 모델 CellGemma 공개... 워크스테이션 GPU 한 장으로 구동
+category: AI
+importance: 3
+source: The Deep View
+url: https://www.thedeepview.com/articles/new-google-open-model-speeds-cancer-research
+summary: Gemma 4 E4B 기반 CellGemma가 약물 처리에 대한 세포 반응을 예측해 CAR T 치료 후보 조합을 찾아냈다.
+detail: Google DeepMind가 후보 치료제에 세포가 어떻게 반응할지 예측하는 오픈 파운데이션 모델 CellGemma를 공개했다.
+- Gemma 4 E4B 아키텍처 기반으로 워크스테이션 GPU 한 장에서 돌아가며, 5억6천4백만 개 이상의 세포 상태로 학습했다.
+- Google은 단순 통계 평균보다 실제 생물학적 신호를 50% 가까이 더 잡아낸다고 밝혔다.
+- 약 2만 개 인간 유전자에 대한 100만 회 이상 시뮬레이션과 약물 1만5천 종 화학 스크리닝을 돌렸다.
+- 그 결과 GPNMB 항원을 겨냥한 CAR T 세포가 사전 처리된 갑상선암 세포를 제거한 반면, CAR T 단독으로는 제거하지 못했다.
+- 결과는 실험실 단계의 전임상 연구다.
+범용 소형 모델을 도메인 데이터로 특화해 단일 GPU에서 돌리는 흐름이 연구 분야까지 확산되고 있다는 신호다.
+---
+title: Nvidia·SpaceX, 우주 궤도 데이터센터용 Vera Rubin NVL72 플랫폼 Kyber Galaxy 공개
+category: AI
+importance: 2
+source: NVIDIA Newsroom
+url: https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex
+summary: Rubin GPU 72개와 Vera CPU 36개를 묶은 시스템을 지상 대비 3분의 1 크기로 만들어 SpaceX 위성 기반 궤도 데이터센터에 올린다.
+detail: Nvidia가 SpaceX와 공동 설계한 우주 컴퓨팅 플랫폼 NVIDIA Space Computing과 Kyber Galaxy 인프라를 발표했다.
+- Kyber Galaxy는 Rubin GPU 72개와 Vera CPU 36개를 NVLink로 하나의 시스템으로 묶고, 지상용과 같은 연산 밀도를 3분의 1 크기에 구현했다.
+- 궤도 데이터센터는 100% 태양광으로 움직이는 SpaceX 저궤도 위성을 쓰며 액체 냉각 루프와 전개형 방열판으로 열을 처리한다.
+- GeoNeMo 툴킷과 cuGeo·cuRF 라이브러리로 지리공간 정보 분석 에이전트를 지원한다.
+- 제품은 개발 단계별로 진행 중이며 출시 시점과 가격은 공개되지 않았다.
+당장 실무 영향은 없지만 AI 데이터센터의 전력·냉각 병목이 우주까지 해법을 찾게 만들 만큼 심각하다는 점을 보여준다.
+---
+title: Jio·Accenture, 4억8천만 달러 합작사 설립... 미국·유럽 기업 업무 자동화 AI 시장 공략
+category: AI
+importance: 2
+source: TechCrunch
+url: https://techcrunch.com/2026/12/02/ambanis-jio-takes-aim-at-the-u-s-enterprise-ai-market-in-480m-venture-with-accenture/
+summary: 양사가 각 2억4천만 달러를 출자해 기업 운영 자동화용 AI 제품을 만들고 2027년 중후반 사업을 시작한다.
+detail: Reliance 계열 Jio Platforms와 Accenture가 4억8천만 달러 규모 합작사를 세운다고 발표했다.
+- 양사가 각각 2억4천만 달러를 투입하며, 미국과 유럽 기업의 운영 업무를 자동화하는 AI 제품을 만든다.
+- 제품은 먼저 Reliance의 통신·유통·에너지 사업에서 개발·검증한 뒤 외부에 판다.
+- 전 Accenture 최고 오퍼링·제품 책임자 Senthil Ramani가 이끌고, 2027년 중후반 운영을 시작할 예정이다.
+- 가격, 외부 고객, 사용할 AI 모델은 공개되지 않았다.
+- Accenture CEO Julie Sweet은 제품이 단계적으로 자율성을 얻되 사람이 주도권을 쥐게 하겠다고 말했다.
+SI·컨설팅 업계가 인력 투입형에서 AI 제품형으로 옮겨가는 흐름이라 국내 SI 시장 변화도 눈여겨볼 만하다.
