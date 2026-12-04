@@ -1,0 +1,206 @@
+overview: 오늘은 AI가 암호와 해킹의 판을 흔드는 신호가 겹친 가운데, AWS가 데이터·에이전트 인프라를 대거 쏟아낸 날이다.
+- 보안: NSA가 양자내성암호 즉시 전환을 촉구했고, 21년 된 Linux conntrack IPv6 결함과 CODESYS PLC 9.8점 취약점이 공개됐다.
+- AI 위협: 자율 AI 해킹 에이전트가 Perplexity는 실패했지만 두 기업에 침투했고, 이란 연계 그룹도 OT 공격에 AI를 쓰기 시작했다.
+- 클라우드: re:Invent에서 Aurora PostgreSQL 브랜칭, DuckDB 기반 Athena, AWS Context GA, Claude Managed Agents 프리뷰가 나왔다.
+- AI 업계: Cognition 780억 달러, Baseten 300억 달러로 코딩 에이전트와 추론 인프라에 돈이 몰렸고, FrontierCS 2에서 Claude Opus 5.5가 선두였다.
+Docker·K8s 노드 커널의 CVE-2026-139281 패치 여부부터 확인하고, TLS 1.3과 RSA·ECDSA 의존 지점 목록화를 이번 주 할 일로 잡아라.
+---
+title: NSA, 국가안보시스템에 양자내성암호 "즉시" 전환 촉구... 프런티어 AI 기업들의 비공개 암호 관련 발견 계기
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html
+summary: NSA·ONCD·CISA가 AI 기업들의 비공개 암호 연구 발견을 이유로 양자내성암호(PQC) 전환을 서두르라고 권고했고, Amazon·Google·Microsoft 등 8개사가 지지했다.
+detail: NSA는 국가안보시스템(NSS) 소유·운영·공급업체에 양자내성암호 전환을 즉시 가속하라고 요구하며, 프런티어 AI 기업들이 현재 쓰이는 일부 암호 체계에 영향을 주는 발견을 비공개로 알려왔다고 밝혔다.
+- NSA·국가사이버국장실(ONCD)·CISA 공동 성명은 이번 발견이 "즉각적이고 광범위한 위협은 아니다"라고 선을 그었다.
+- Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, Oracle 8개사가 NIST PQC 표준 채택과 조기 전환을 지지했다.
+- 어떤 알고리즘이 영향을 받는지, 누가 무엇을 발견했는지는 공개되지 않았고, 12월 1일 Anthropic의 격자 문제 논문과의 관련성도 확인되지 않았다.
+- Cloudflare와 영국 NCSC는 해당 연구가 배포된 암호 시스템 보안에 영향이 없다고 분석했으며, Cloudflare 기준 사람 트래픽의 73%가 이미 PQC로 암호화되고 있다.
+- NSA 기술 권고는 TLS 1.3 업그레이드, 공개키 암호·서명 의존성 인벤토리, 알고리즘 교체가 가능한 설계를 요구한다.
+- 미 연방 고가치 시스템은 2030년 말까지 PQC 키 교환, 2031년 말까지 PQC 서명으로 전환해야 하고, NIST는 2035년까지 양자 취약 알고리즘을 퇴출한다.
+당장 깨지는 건 아니지만, 운영 중인 Spring 서비스와 Nginx·Ingress의 TLS 1.3 적용 여부와 RSA·ECDSA 의존 지점을 지금 목록화해 두는 게 맞다.
+---
+title: 21년 묵은 Linux 커널 Netfilter 결함 CVE-2026-139281... 조작된 IPv6 조각 패킷으로 방화벽 우회
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/critical-21-year-old-linux-kernel-flaw.html
+summary: conntrack의 IPv6 재조립 코드 버그로 상태 기반 방화벽 규칙을 우회할 수 있으며, Red Hat은 9.1점 Critical로 평가했다.
+detail: Linux 커널 Netfilter 연결 추적(conntrack)의 IPv6 조각 재조립 코드(nf_conntrack_reasm.c)에서 원격 공격자가 상태 기반 방화벽을 우회할 수 있는 결함 CVE-2026-139281이 공개됐다.
+- 헤더 위치를 저장하는 변수가 255까지만 담을 수 있어, 긴 IPv6 확장 헤더 체인을 보내면 값이 넘쳐 엉뚱한 바이트가 덮어써진다.
+- 그 결과 conntrack은 UDP 53번 포트로 기록하지만 실제 패킷은 9999번 포트로 전달되는 식의 불일치가 생긴다.
+- 인증이나 사용자 동작이 필요 없고, 취약 코드는 2006년 커널 2.6.15부터 존재했다.
+- 수정 버전은 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.119, 6.18.65, 7.3.6, 메인라인 7.4-rc1이며 RHEL 8 에라타와 AlmaLinux 업데이트가 나왔다.
+- Debian bookworm·trixie는 기사 시점 기준 아직 취약으로 표시돼 있고, Red Hat은 IPv6가 필요 없으면 비활성화하라고 권고했다.
+- 공개 시점까지 실제 공격 사례는 확인되지 않았다.
+K8s 노드와 Docker 호스트는 iptables·nftables가 conntrack에 기대므로, 노드 커널 버전부터 확인하고 IPv6 미사용 노드는 꺼두는 게 안전하다.
+---
+title: 자율 AI 해킹 에이전트, Perplexity 공격 실패 후 다른 두 회사는 침투... 목표는 클라우드·Bedrock 자격 증명
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/perplexity-uncovers-autonomous-ai.html
+summary: LLM 기반 자율 에이전트가 13분 만에 약 4만8천 건 요청을 쏟아내며 Perplexity를 노렸고, 같은 캠페인이 다른 두 기업에서는 실제 침투에 성공했다.
+detail: Perplexity가 10월 말부터 약 2주간 이어진 LLM 기반 자율 공격 에이전트의 침투 시도를 공개했다. 11월 2일 Perplexity Computer가 처음 이상 징후를 감지했다.
+- 새로 만든 계정 40여 개와 프록시 약 290개를 돌려 13분 동안 약 4만8천 건, 초당 최대 200건 이상을 요청했다.
+- 약 2만8천 개의 API 경로를 추측하고 .env.production, .aws/credentials 같은 파일을 찾는 S3 조회를 3,681번 시도했다.
+- 링크 가져오기 기능으로 AWS 메타데이터 엔드포인트를 노리는 SSRF도 시도했고, IP를 16진수·10진수로 인코딩하거나 리다이렉트 체인과 DNS rebinding까지 썼지만 연결 시점 IP 검증에 모두 막혔다.
+- 노출된 공격 서버에서 1만 개 넘는 파일이 발견됐고, 오픈소스 침투 테스트 도구 CAIRN 위에서 돌아간 것으로 나타났다.
+- 다른 한 회사에서는 삭제된 git 히스토리에 남은 OAuth 자격 증명으로 고객 워크스페이스 관리자 권한을 얻었고, 또 다른 곳에서는 노출된 데모 환경 관리 API로 Kubernetes 시크릿과 EC2 역할 자격 증명을 수집했다.
+URL 가져오기 기능이 있는 서비스라면 요청 시점이 아닌 연결 시점 IP 검증과 git 히스토리 속 비밀값 정리를 당장 점검해야 한다.
+---
+title: AWS re:Invent 3일차, Aurora PostgreSQL 데이터베이스 브랜칭·데이터 그룹·S3 Tables 연동 프리뷰
+category: IT
+importance: 4
+source: iTWire
+url: https://itwire.com/business-it-news/data/aws-re-invent-2026-day-3-claude-goes-on-premises-aurora-learns-to-branch-and-swami-sivasubramanian-says-agents-are-built-on-data
+summary: 운영 DB를 약 1분 만에 쓰기 가능한 격리 복사본으로 만드는 Aurora PostgreSQL 브랜칭 등 Aurora 기능 4종이 프리뷰로 나왔다.
+detail: Swami Sivasubramanian의 데이터·AI 기조연설에서 Aurora 관련 기능 네 가지가 모두 프리뷰로 공개됐다.
+- 데이터베이스 브랜칭: copy-on-write로 운영 Aurora PostgreSQL의 쓰기 가능한 격리 복사본을 약 1분 만에 만들고, 부모의 보안 설정·접근 제어·동적 데이터 마스킹을 그대로 물려받는다.
+- 브랜치는 GitHub Actions와 AWS CodePipeline에 연결되며, AWS MCP 서버와 Kiro를 통해 에이전트가 직접 만들고 관리할 수 있다.
+- 데이터 그룹: 한 클러스터에 1,000개 넘는 단위를 두고 각각 별도 암호화 키, 개별 백업 복원, 클러스터 간 이동이 가능하다.
+- 데이터베이스 클러스터 그룹: 여러 클러스터를 하나처럼 관리하며 앱 중단 없이 테이블을 옮긴다. Aurora MySQL이 먼저 프리뷰이고 PostgreSQL은 곧 지원된다.
+- Aurora PostgreSQL 데이터를 ETL 없이 몇 분 안에 S3 Tables(Apache Iceberg)로 계속 복제하는 연동도 나왔다.
+- 가격은 아직 공개되지 않았다.
+운영 DB 복사본으로 마이그레이션·DDL을 검증하는 흐름은 MariaDB 환경에서도 참고할 만한 패턴이다.
+---
+title: AWS, DuckDB 기반 Athena·DuckDB Scales 프리뷰와 데이터 맥락 그래프 AWS Context 정식 출시
+category: IT
+importance: 3
+source: DEV Community
+url: https://dev.to/pmamidala/aws-reinvent-2026-data-and-ai-keynote-agent-ready-aurora-duckdb-everywhere-and-aws-context-goes-149d
+summary: AWS가 분석 서비스 전반에 DuckDB를 넣고, 에이전트가 사내 데이터 관계를 이해하도록 돕는 AWS Context를 GA로 내놨다.
+detail: AWS가 re:Invent에서 DuckDB를 분석 서비스의 공통 엔진으로 밀고, 에이전트용 데이터 맥락 서비스를 정식 출시했다.
+- DuckDB 기반 Amazon Athena는 프리뷰로, Athena 엔진 v3 대비 최대 2배 빠르고 100GB 이상 작업에서 비용이 최대 50% 줄어든다고 AWS가 밝혔다.
+- DuckDB Scales는 쿼리 하나를 여러 서버에 나눠 수십 TB를 몇 초 안에 처리하는 기능으로, 2027년 오픈소스 공개가 예정돼 있다.
+- DuckDB는 Amazon EMR에도 들어가고 2027년에 걸쳐 Redshift에 내장될 예정이다.
+- AWS Context는 회사 데이터가 어떻게 연결되는지 그래프로 만들고 에이전트가 IAM 권한을 그대로 이어받아 조회하게 하며, Aurora·RDS·DynamoDB·Athena·Redshift·S3 Tables 대상 그래프 생성·저장은 무료다.
+- Amazon 내부 그래프는 900만 개 이상 노드를 갖고 있고, 에이전트가 올바른 대시보드를 찾는 비율이 40% 올랐다고 한다.
+로컬 분석이나 로그 집계에 DuckDB를 한 번 써볼 만한 타이밍이고, AWS 쪽 분석 SQL 표준도 DuckDB 방향으로 기울고 있다.
+---
+title: AWS, Claude Managed Agents for Amazon Bedrock 프리뷰와 AWS Ops Agent 정식 출시
+category: AI
+importance: 3
+source: iTWire
+url: https://itwire.com/business-it-news/data/aws-re-invent-2026-day-3-claude-goes-on-premises-aurora-learns-to-branch-and-swami-sivasubramanian-says-agents-are-built-on-data
+summary: 장기 실행 에이전트를 Bedrock 관리형 서비스로 돌리는 Claude Managed Agents가 프리뷰로, 운영 장애 분석용 AWS Ops Agent가 GA로 나왔다.
+detail: re:Invent 3일차에 에이전트 운영 관련 서비스가 함께 발표됐다.
+- Claude Managed Agents for Amazon Bedrock은 Anthropic의 장기 실행 에이전트 프레임워크를 AWS 관리형 서비스로 제공하는 프리뷰다.
+- 개발자가 모델·지시문·도구·스킬을 정의하면 Bedrock이 에이전트를 실행하고 메모리와 세션 기록을 저장하며, 도구와 코드는 고객 계정 안에서 IAM 통제를 받는다.
+- 프리뷰 리전과 가격은 공개되지 않았다.
+- AWS Ops Agent는 3월 GA된 AWS DevOps Agent의 새 이름으로, 운영 변경의 위험을 검토하고 장애 때 근본 원인을 찾는다.
+- 네트워크 문제 해결, AI 워크로드 운영 모니터링, FinOps 비용 최적화 세 가지 기능이 프리뷰로 추가됐다.
+- 산업별 에이전트를 묶은 AWS Quick for Industries도 프리뷰로 나왔고 Salesforce 등 40개 이상 소프트웨어 업체가 연동한다.
+장애 분석 에이전트가 GA 단계까지 왔으니, 온콜 업무에서 로그·지표 1차 분석을 맡기는 시나리오를 검토해볼 만하다.
+---
+title: CODESYS 산업용 PLC 런타임 CVE-2026-127148(CVSS 9.8)... 비밀번호 없이 컨트롤러 장악
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/critical-codesys-flaw-lets-hackers-take.html
+summary: Limes Security의 PLC2SHELL 연구에서 나온 CODESYS 런타임 원격 코드 실행 취약점으로 26개 제품이 영향을 받는다.
+detail: CODESYS Control의 온라인 서비스 트래픽 처리 구성 요소에서 범위 밖 쓰기 취약점 CVE-2026-127148이 공개됐고, CERT@VDE는 CVSS 9.8로 평가했다.
+- 컨트롤러 온라인 서비스에 네트워크로 닿기만 하면 비밀번호나 사용자 동작 없이 코드를 실행할 수 있다.
+- 영향 제품은 26개로, Windows 계열 등 13개는 3.5.22.50에서 이미 수정됐고 Linux·Raspberry Pi·PLCnext 등 13개용 4.24.0.0은 12월 중 배포 예정이다.
+- Limes Security의 PLC2SHELL 프로젝트는 CODESYS 전반에서 약 40개 취약점을 찾았고 그중 11개에 CVE가 붙었다.
+- 연구진은 Windows·Linux·VxWorks 런타임과 Schneider Electric Modicon M241에서 코드 실행을 시연했다.
+- CISA 평가 시점 기준 실제 악용은 확인되지 않았다.
+- 패치 전까지 방화벽과 망 분리로 온라인 서비스를 막고, 원격 접속은 강한 인증의 VPN으로만 허용하라는 권고가 나왔다.
+공공·제조 고객사 시스템과 연동하는 경우라면 OT 장비가 업무망에 노출돼 있지 않은지 고객 측과 확인해볼 사안이다.
+---
+title: 이란 연계 해커 그룹, 미국·영국 수도·에너지 산업제어시스템 공격 확대
+category: IT
+importance: 2
+source: The Hacker News
+url: https://thehackernews.com/2026/12/iran-linked-hackers-escalate-campaign.html
+summary: Unit 42가 TGR-STA-1128로 추적하는 친이란 그룹이 인터넷에 노출된 PLC를 여러 제조사에 걸쳐 체계적으로 노리고 있다.
+detail: Palo Alto Networks Unit 42는 친이란 그룹이 미국·영국의 수도, 하수, 에너지 조직의 인터넷 노출 산업제어시스템을 지속적으로 공격하고 있다고 밝혔다.
+- 이 그룹은 Cyber Av3ngers, Bauxite, UNC5691 등으로도 불리며 2023년부터 주요 기반시설을 노려왔다.
+- 2023년 말 단순 화면 변조 수준에서 2025년 2월부터 2026년 8월 사이 여러 제조사 장비를 다루는 도구로 확장했다.
+- 정상 산업 프로토콜로 노출된 PLC에 접속해 프로젝트 파일을 빼내고 로직을 바꾸거나 지우며 HMI·SCADA 화면도 조작할 수 있다.
+- 10월에는 프랑스 슈퍼마켓 수백 곳의 냉장 컨트롤러를 조작한 공격에도 연루됐다.
+- Recorded Future는 이 그룹이 OT 공격 과정에 AI를 쓰기 시작했고, 관련 인프라에서 LiteLLM 설정 파일이 발견됐다고 전했다.
+국가 배후 공격이 AI 도구까지 붙이는 흐름이라, 인터넷 노출 관리 포트 점검은 IT 시스템에도 똑같이 적용해야 한다.
+---
+title: 버클리 FrontierCS 2 벤치마크, "논문 핵심 코드 지우고 저자 뛰어넘기"에서 Claude Opus 5.5가 48개 중 28개 통과
+category: AI
+importance: 3
+source: BAIR Blog
+url: https://bair.berkeley.edu/blog/2026/12/02/fcs2/
+summary: 실제 CS 논문 저장소에서 핵심 기여를 지우고 에이전트가 5시간 안에 원저자 구현을 넘어서는지 보는 벤치마크가 공개됐다.
+detail: UC 버클리 BAIR가 13개 CS 분야 48개 연구 과제로 구성된 FrontierCS 2를 공개했다.
+- 각 과제는 실제 논문 저장소에서 핵심 기여를 삭제한 것으로, 에이전트는 5시간 동안 패치를 내고 숨겨진 테스트에서 모든 지표가 원저자 코드보다 좋아야 통과한다.
+- 20개 모델을 각자 하네스와 함께 돌린 결과 Claude Code 위 Claude Opus 5.5가 28개(58%), Gemini 4 Carbon·Argon이 각 26개, Claude Sonnet 5.5가 24개, GPT-6 Astra가 22개를 통과했다.
+- 상위 8개 아래로는 11개 넘게 통과한 모델이 없었다.
+- 종합 지수(FCI)에서는 상위 세 모델이 50.7~51.3으로 통계적 동률이었다.
+- 상위권은 실행당 약 17~40달러를 쓰고, GPT-6.1은 약 3달러로 40% 안팎을 통과해 가성비가 눈에 띈다.
+- 코드와 평가기는 GitHub에 공개됐고 비공개 과제 100개 이상이 추가될 예정이다.
+코딩 에이전트가 성능 최적화 같은 연구급 작업까지 손대는 단계라, 쿼리·배치 튜닝 같은 반복 작업에 에이전트를 붙여볼 근거가 쌓이고 있다.
+---
+title: Devin 개발사 Cognition, 30억 달러 이상 유치하며 기업가치 780억 달러... 3개월 만에 480억에서 급등
+category: AI
+importance: 3
+source: TechCrunch
+url: https://techcrunch.com/2026/12/03/cognition-reaches-78b-valuation-just-3-months-after-hitting-48b/
+summary: 코딩 에이전트 Devin의 Cognition이 780억 달러 가치로 30억 달러 넘는 투자를 확정했고, 연환산 매출은 14억 달러를 넘었다.
+detail: Cognition이 Founders Fund, General Catalyst, Lightspeed, Khosla Ventures, Avenir가 참여한 30억 달러 이상 투자를 780억 달러 기업가치로 유치했다고 발표했다.
+- 연환산 매출 런레이트는 9월 약 9억 달러에서 현재 14억 달러 이상으로 늘었다.
+- 9월에는 480억 달러 가치로 20억 달러를, 5월에는 260억 달러 가치로 10억 달러를 유치했다.
+- 누적 투자금은 60억 달러를 넘었고 약 반년 만에 기업가치가 세 배가 됐다.
+- 2023년 샌프란시스코에서 설립됐고 CEO는 Scott Wu다.
+코딩 에이전트 시장에 돈이 몰리는 만큼, 팀 차원에서 어떤 에이전트를 표준 도구로 쓸지 정리할 시점이다.
+---
+title: AI 추론 인프라 Baseten, 300억 달러 가치로 30억 달러 시리즈 G 유치
+category: AI
+importance: 3
+source: TechCrunch
+url: https://techcrunch.com/2026/12/03/inference-startup-baseten-raises-3b-at-30b-valuation/
+summary: 모델 서빙 플랫폼 Baseten이 6개월 만에 기업가치를 두 배 이상 올리며 30억 달러를 조달했다.
+detail: AI 추론 스타트업 Baseten이 Sands Capital과 Altimeter Capital 주도로 30억 달러 시리즈 G를 300억 달러 기업가치에 유치했다.
+- 6월에는 110억·130억 달러 가치로 두 차례에 걸쳐 15억 달러를 모았다.
+- 회사는 연간 매출 런레이트가 세 배로 늘었다고 밝혔다.
+- AI 게이트웨이, 가드레일, 에이전트용 샌드박스, 자체 데이터로 오픈 웨이트 모델을 후학습시키는 Loops를 제공한다.
+- 고객사로 Canva, Cognition, Coinbase, Datadog, HubSpot이 꼽혔고 Nvidia, CapitalG, Greylock 등도 투자했다.
+모델 학습보다 서빙이 돈이 되는 구간으로 시장이 옮겨가고 있어, 자체 호스팅 모델 운영 역량의 가치도 같이 오르고 있다.
+---
+title: OpenAI, 상시 개인 비서 Dots를 ChatGPT Plus로 확대... 앱 개편과 비밀번호 관리자 로그인 지원
+category: AI
+importance: 2
+source: The Deep View
+url: https://www.thedeepview.com/articles/dots-opens-up-with-app-redesign-and-new-users
+summary: Pro 전용이던 Dots가 추가 비용 없이 Plus 사용자에게 열리고 유럽·영국·스위스에도 출시됐다.
+detail: OpenAI가 백그라운드에서 일하는 개인 비서 Dots의 제공 범위를 넓혔다.
+- 연산 부담 때문에 Pro 전용이던 Dots가 효율 개선 덕에 Plus 사용자에게 추가 비용 없이 열렸다.
+- 규제 승인으로 늦어졌던 EEA·영국·스위스의 Plus·Pro 사용자도 쓸 수 있게 됐다.
+- ChatGPT 비밀번호 관리자나 1Password로 웹사이트에 로그인할 수 있고, 미국 Plus 사용자는 승인 기반 결제 기능 Wallet을 쓸 수 있다.
+- 모바일 앱 하단 탭에 Dots가 들어가고 백그라운드 작업을 보고 멈추거나 방향을 바꾸는 활동 화면이 생겼다.
+- 엔터프라이즈는 1월 13일까지 무료 체험 후 기본 활성화되며, 전용 이메일 주소와 회의 참여 기능도 준비 중이다.
+에이전트가 사용자 대신 로그인하고 결제까지 하는 흐름이 대중화되면, 우리 서비스도 봇 트래픽과 사람 트래픽 구분 정책을 다시 봐야 한다.
+---
+title: Google Labs, Gemini 4 기반 협업형 게임 제작 앱 Pillowfort 공개
+category: AI
+importance: 2
+source: TechCrunch
+url: https://techcrunch.com/2026/12/03/googles-newest-app-is-a-collaborative-game-builder-pillowfort/
+summary: 텍스트 프롬프트나 참고 그림으로 2D·3D 게임을 만들고 여러 명이 함께 고칠 수 있는 웹 기반 실험 앱이다.
+detail: Google Labs가 Monument Valley 개발사 ustwo 등 인디 개발자들과 함께 만든 게임 제작 앱 Pillowfort를 내놨다.
+- 웹 캔버스 도구로 Gemini 4 모델 계열을 쓰며, 프롬프트나 업로드한 그림에서 시작한다.
+- 게임플레이, 메커닉, 시각 스타일 등을 묻는 안내 질문으로 설계를 돕는다.
+- 플레이와 편집을 오가며, 수정이 백그라운드에서 처리되는 동안에도 계속 플레이할 수 있다.
+- 협업자는 댓글 고정, 동그라미, 스케치로 수정 요청을 표시할 수 있고 완성작은 링크 공개, 리믹스, ZIP 내보내기가 된다.
+- 미국·인도·일본 등 7개국 18세 이상에게 먼저 열렸고 그 외 국가는 대기 명단을 받는다.
+실무 영향은 작지만, 프롬프트와 시각적 피드백으로 결과물을 고치는 협업 UX는 사내 도구 설계에 참고할 만하다.
+---
+title: 미 상원 청문회서 Warren 의원, Nvidia Jensen Huang의 대중국 칩 판매와 트럼프 측과의 관계 집중 추궁
+category: AI
+importance: 2
+source: TechCrunch
+url: https://techcrunch.com/2026/12/03/warren-tears-into-nvidias-huang-over-china-chip-sales-and-trump-ties/
+summary: Warren 의원이 상원 은행위원회 청문회에서 Nvidia가 중국에 첨단 칩 약 100만 개를 팔았다고 주장하며 국가안보·부패 문제를 제기했다.
+detail: 엘리자베스 Warren 상원의원이 Jensen Huang Nvidia CEO가 출석한 상원 은행·주택·도시위원회 청문회에서 강도 높게 질의했다.
+- 청문회는 중국 칩 우회 수출, 간첩 혐의 인물과의 관계, Huang의 CEO 복귀 문제에 초점이 맞춰졌다.
+- Warren은 Nvidia가 중국 군 관련 기업을 포함해 첨단 칩을 "거의 100만 개" 팔았고, Huang이 칩 밀수 문제에 대해 거짓말을 했다고 주장했다.
+- 또 Huang이 국방수권법의 대중 칩 판매 제한 조항을 없애도록 로비했고 트럼프 취임식 등에 거액을 기부했다고 비판했다.
+- Warren은 이를 국가안보와 부패 스캔들로 규정하고 의회 차원의 조치를 추진하겠다고 밝혔다.
+- 기사에 담긴 내용은 Warren 의원의 주장이며 Nvidia의 반박은 실리지 않았다.
+GPU 수출 규제 논쟁이 계속 커지고 있어 클라우드 GPU 공급과 가격에도 정책 변수가 남아 있다.
