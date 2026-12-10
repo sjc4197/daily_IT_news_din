@@ -1,0 +1,165 @@
+overview: 오늘은 Windows 웹 서버와 Linux 기반 인프라 양쪽에서 급한 패치가 동시에 쏟아진 날이다.
+- 보안(Windows): ASP.NET NemesIIS(9.8)가 공개 수 시간 만에 공격 시도를 받았고, HTTP.sys IIS2Bleed도 기본 설정 IIS에서 원격 코드 실행으로 이어졌다.
+- 보안(Linux·컨테이너): 26년 된 glibc setuid 권한 상승 결함과 gVisor 샌드박스 탈출 체인이 함께 나와 노드·이미지 점검이 필요하다.
+- 보안(벤더·공급망): Ivanti·SAP·WatchGuard의 10.0점 취약점 패치와 WordPress 플러그인 알림 피드 오염 공격이 이어졌다.
+- AI: Cloudflare의 저비용 보안 감사 스킬, Meta Muse Ember 1.1의 가성비 개선, Exa 대형 투자, WhatsApp 에이전트 반독점 조사가 나왔다.
+Docker·K8s 노드가 Ubuntu·Debian이라면 glibc 업데이트와 재부팅, 베이스 이미지 재빌드부터 하고, 레거시 IIS가 있으면 NemesIIS 패치를 같이 처리하자.
+---
+title: ASP.NET 'NemesIIS' CVE-2026-142748(CVSS 9.8)... HTTP 요청 한 번으로 IIS 원격 코드 실행, 공개 수 시간 만에 공격 시도
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/critical-aspnet-nemesiis-flaw-draws.html
+summary: 12월 Patch Tuesday로 고쳐진 .NET Framework ASP.NET 취약점이 공개 직후 24시간 동안 126건의 공격 시도를 받았다.
+detail: Microsoft가 12월 정기 보안 업데이트로 고친 CVE-2026-142748(NemesIIS)은 ASP.NET이 켜진 IIS 서버에서 인증 없이 HTTP 요청 하나로 원격 코드를 실행할 수 있는 취약점이다.
+- Searchlight Cyber가 OpenAI 모델과 함께 찾아 패치 6일 전 공동 보고했고, 새로 설치한 IIS·ASP.NET 환경에서 요청 한 번으로 재현했다.
+- 영향 범위는 Windows Server 2016~2025 및 일부 Windows 10·11의 .NET Framework 3.5, 4.6.2~4.8.1이다. ASP.NET Core와 .NET 5 이상은 영향이 없다.
+- Previdian 센서에는 공개 후 약 24시간 동안 16개 IP에서 126건의 시도가 잡혔다. 아직 실제 침해 성공은 확인되지 않았고 KEV에도 오르지 않았다.
+- 조치는 최신 .NET Framework 보안 업데이트 설치 후 재시작이며, 커스텀 Windows 컨테이너는 이미지 재빌드·재배포가 필요하다. Server 2012·2012 R2용 업데이트는 확인되지 않았다.
+Java·Spring 중심 환경이라도 사내에 레거시 ASP.NET(WebForms 등) 서버가 하나라도 있으면 오늘 패치 대상 1순위다.
+---
+title: 'IIS2Bleed' CVE-2026-145705... 7.5점짜리 HTTP.sys 정보 유출이 IIS 원격 코드 실행으로
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/iis2bleed-researchers-turn-75-rated.html
+summary: Microsoft가 정보 유출(7.5)로 분류한 HTTP.sys 결함을 연구진이 기본 설정 IIS에서 원격 코드 실행까지 연결했다.
+detail: CVE-2026-145705(IIS2Bleed)는 HTTP/2·HTTP/3에서 한 파일의 여러 범위(Range)를 요청할 때 HTTP.sys가 파일 끝을 넘어 메모리를 읽어 응답에 붙이는 결함이다.
+- 연구진은 이를 이용해 DNN 사이트의 machineKey를 빼낸 뒤 요청 39번, 약 1초 만에 애플리케이션 풀 계정으로 명령을 실행했다.
+- 조건은 HTTP/2·3 활성화, web.config의 8.3 짧은 이름, machineKey 설정 등이며 연구진은 이것이 기본 설정이라고 설명한다.
+- 패치 전 노출됐던 서버는 machineKey와 저장된 비밀번호를 교체해야 하고, 패치가 어려우면 HTTP/2·3을 끄는 임시 조치가 있지만 gRPC 등이 깨진다.
+- 실제 공격과 공개 익스플로잇은 아직 없으며, NemesIIS와는 별개라 Windows 업데이트와 .NET Framework 업데이트를 모두 해야 한다.
+IIS를 쓰는 곳이라면 NemesIIS와 묶어서 Windows·.NET 패치를 한 번에 처리하는 게 효율적이다.
+---
+title: 26년 된 glibc 취약점 CVE-2026-136270, setuid 프로그램 통해 로컬 권한 상승... Ubuntu·Debian 패치 배포
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/26-year-old-glibc-flaw-could-let-local.html
+summary: glibc 2.2~2.44가 setuid 실행 시 OUTPUT_CHARSET 환경 변수를 지우지 않아 로컬 사용자가 root 권한을 얻을 수 있다.
+detail: glibc가 보안 실행 모드(AT_SECURE)로 도는 setuid 바이너리의 환경에서 OUTPUT_CHARSET 변수를 제거하지 않는 문제(CVSS 7.8)가 공개됐다.
+- 영향 버전은 2000년 11월 나온 glibc 2.2부터 2.44까지이며, 업스트림 수정은 2.45에 들어가고 배포판은 백포트로 제공한다.
+- 수정 패키지는 Ubuntu 24.04 LTS 2.39-0ubuntu8.13, 22.04 LTS 2.35-0ubuntu3.19, Debian 12 2.36-9+deb12u15, Debian 13 2.41-12+deb13u6 등이다.
+- 공격자는 이미 로컬 접근 권한이 있어야 하고, 현재 실제 악용이나 공개 익스플로잇은 보고되지 않았다. Alpine(musl)은 영향이 없다.
+- 업데이트 후에는 실행 중인 프로세스가 옛 라이브러리를 쥐고 있으므로 재부팅이 필요하다. 별도로 catopen, CP1255, regex 관련 glibc 취약점 3건은 이번 업데이트로 고쳐지지 않았다.
+Docker·K8s 노드와 CI 러너가 Ubuntu·Debian 기반이면 libc6 업데이트와 재부팅, 그리고 glibc 기반 베이스 이미지 재빌드까지 챙겨야 한다.
+---
+title: gVisor 취약점 4개 연쇄로 컨테이너 샌드박스 탈출, 호스트 root 획득... release-20261130.0 이상으로 올려야
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/researchers-chain-four-gvisor-flaws-to.html
+summary: 악성 컨테이너 이미지가 기본 설정 gVisor에서 호스트 root 디스크를 읽고 쓸 수 있는 탈출 체인이 공개됐다.
+detail: Xint 연구진이 gVisor의 취약점 4개를 엮어 악성 컨테이너 이미지로 호스트에서 root 권한 코드를 실행하는 데 성공했다.
+- 3개는 기본 시스템 콜 가로채기 계층인 systrap에, 1개는 호스트 파일 접근 기능인 DirectFS에 있으며 별도 플래그 없이 기본 설정에서 동작한다.
+- 영향 버전은 release-20261019.0부터 release-20261109.0까지이고, release-20261130.0에서 체인이 차단됐다. 아직 CVE 번호는 나오지 않았다.
+- 연구진은 DirectFS 패치를 우회하는 방법을 찾아 추가 보고했으며, 기사 시점까지 검토 중이다.
+- 실제 공격은 보고되지 않았고, runsc·containerd shim·사이드카 바이너리까지 통째로 업데이트하라고 권고했다.
+GKE Sandbox처럼 gVisor로 신뢰할 수 없는 워크로드를 격리하는 구성이라면 버전부터 확인하고, 샌드박스도 완벽한 방어선은 아니라는 점을 기억해 둘 만하다.
+---
+title: Ivanti·SAP·WatchGuard, 인증 없이 터지는 CVSS 10.0 취약점 3건 포함 대규모 패치
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/ivanti-sap-and-watchguard-patch.html
+summary: Ivanti ITSM 역직렬화, SAP Commerce Cloud, SAP BTP Kyma API Gateway에서 10.0점 취약점이 고쳐졌고 WatchGuard는 46개 CVE를 패치했다.
+detail: 세 벤더가 같은 날 치명적 취약점 패치를 내놨으며, 10.0점 3건은 모두 인증 없이 악용 가능하다.
+- Ivanti ITSM의 CVE-2026-126124는 신뢰할 수 없는 데이터 역직렬화로 원격 코드 실행이 가능하며, 온프레미스 2025.3~2026.2는 11월 보안 패치를 적용해야 한다.
+- SAP Commerce Cloud의 CVE-2026-120171은 패치 2211-jdk21.21로 고쳐지며 애플리케이션 재빌드·재배포가 필요하고, SAP BTP Kyma API Gateway의 CVE-2026-120164는 3.12.2에서 수정됐다.
+- Ivanti Virtual Traffic Manager 관리자 인증 우회 CVE-2026-141275(9.8)는 22.9R7에서 고쳐졌다.
+- WatchGuard는 Fireware OS와 System Manager에서 46개 CVE를 고쳤고 그중 CVE-2026-142511은 9.9점이다. 세 벤더 모두 실제 공격은 없다고 밝혔다.
+Java 기반 SAP Commerce처럼 역직렬화·게이트웨이 계층 취약점이 반복되는 만큼, 우리 서비스의 직렬화 입력 경로와 API 게이트웨이 버전도 점검해 볼 계기다.
+---
+title: WordPress 플러그인 8종 알림 피드 오염, 숨겨진 관리자 계정 심는 공급망 공격
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html
+summary: ExtendThemes 계열 플러그인의 원격 알림 피드가 오염돼 wp-admin에서 XSS로 관리자 계정이 생성됐다.
+detail: Wordfence가 ExtendThemes 생태계 플러그인 8종의 원격 알림 피드를 노린 공급망 공격을 보고했다. WordPress.org의 플러그인 코드 자체는 바뀌지 않았다.
+- 알림 메시지 필드에 출력 이스케이프가 없어 관리자 화면에서 XSS가 실행되는 구조였다.
+- 영향 대상은 Kubio 2.9.5 이하, Colibri Page Builder 1.0.392 이하, Mesmerize Companion 1.6.179 이하 등이며 현재까지 악성 알림은 Kubio에서만 실행됐다.
+- 페이로드는 가짜 플러그인과 must-use 플러그인으로 관리자 계정을 숨기고 자격 증명을 C2 서버로 보낸다. 첫 침해 확인은 12월 6일이다.
+- Kubio는 2.9.5.1에서 고쳐졌고, WordPress 플러그인 팀은 6개 플러그인 다운로드를 일시 중단했다.
+원격에서 받아온 알림·공지 데이터를 이스케이프 없이 관리자 화면에 그리는 패턴은 우리 관리자 페이지에도 있을 수 있으니 출력 인코딩을 다시 확인하자.
+---
+title: Cloudflare, 새 보안 감사 스킬 오픈소스 공개... 일반 프런티어 모델로 서비스 1개 감사에 15~100달러
+category: AI
+importance: 4
+source: Cloudflare Blog
+url: https://blog.cloudflare.com/new-security-audit-skill
+summary: AI 코딩 에이전트에 넣어 쓰는 보안 감사 스킬 새 버전이 나왔고, 실험에서 알려진 버그 10건 중 7건 이상을 찾아냈다.
+detail: Cloudflare가 자사에서 찾았거나 놓쳤던 버그를 바탕으로 다시 만든 security-audit 스킬을 오픈소스로 공개했다.
+- 6월 공개한 첫 버전은 GitHub 스타 8만 개를 넘겼고, 새 버전은 전용 사이버 모델 없이 최신 프런티어 모델이면 돌아가도록 설계됐다.
+- 일반적인 서비스 전체 감사 비용은 모델 사용료 약 15~100달러이며, 증분 감사는 그 약 5분의 1이다.
+- 이미 고쳐진 버그 10건으로 시험한 결과 7건과 8번째의 핵심을 찾았고, 놓친 2건은 스킬이 읽지 않은 서드파티 라이브러리 안에 있었다.
+- 같은 코드에 두 번 돌렸을 때 찾은 버그의 약 90%가 일치했으며 OpenCode, Claude Code, Codex 등에서 쓸 수 있다.
+- Cloudflare는 "마법이 아니다"라며 중요한 코드는 여러 번 돌려 보라고 권한다.
+Spring 프로젝트에 Claude Code 같은 에이전트를 이미 쓰고 있다면, 배포 전 보안 점검 단계에 붙여 볼 만한 저비용 도구다.
+---
+title: Meta, 효율형 모델 Muse Ember 1.1 공개... 성능 5점 오르고 작업당 비용은 대폭 하락
+category: AI
+importance: 3
+source: Artificial Analysis
+url: https://artificialanalysis.ai/articles/muse-ember-1-1
+summary: Muse Ember 1.1이 Intelligence Index 41점을 기록해 GPT-6.2 Sol(low)과 같은 점수를 절반 이하 비용으로 냈다.
+detail: Meta의 효율형 모델 Muse Ember 1.1이 Artificial Analysis Intelligence Index에서 41점을 받아 이전 Muse Ember보다 5점 올랐다.
+- 작업당 비용은 0.08달러로, 같은 41점인 GPT-6.2 Sol(low)의 0.18달러보다 낮다.
+- 가격은 100만 토큰당 입력 0.07달러, 출력 0.35달러로 이전보다 30% 내렸고 캐시 입력은 절반이 됐다.
+- 코딩 에이전트 지표에서는 46점으로 상위 모델 Muse Wonder(44점)보다 높게 나왔다.
+- 다만 지식 테스트 정답률이 25.0%로 오른 대신 환각률도 17.4%에서 24.2%로 높아졌다.
+- Meta 자체 API와 Muse Code에서 쓸 수 있다.
+저가 모델로 코드 생성·분류를 돌릴 때는 비용 이점이 크지만, 사실 확인이 필요한 답변에는 환각률 상승을 감안해 검증 단계를 둬야 한다.
+---
+title: Anthropic 무작위 실험, "Claude Code 쓴 연구자 실증 프로젝트 14% 늘었지만 논문 수·품질은 차이 없어"
+category: AI
+importance: 3
+source: Anthropic
+url: https://www.anthropic.com/research/social-science-rct
+summary: 사회과학자 960명 대상 무작위 대조 실험에서 코딩 에이전트가 프로젝트 착수는 늘렸지만 6개월 내 논문 산출은 유의하게 늘리지 못했다.
+detail: Anthropic 연구진이 계량 사회과학자를 대상으로 코딩 에이전트의 효과를 무작위 대조 실험으로 측정했다.
+- 960명 중 400명에게 Claude Max 2개월 무료 계정을 주고 560명을 대조군으로 뒀다.
+- 6개월 뒤 실험군은 실증 프로젝트를 14% 더 시작했지만, 제출·공개 논문 수 증가(+4%)는 통계적으로 유의하지 않았다.
+- LLM 채점으로 본 논문 품질도 대조군과 차이가 없었고, AI 사용은 데이터 정제·분석·강건성 점검에서 늘었으며 아이디어 생성에서는 변화가 없었다.
+- 대조군에서도 코딩 에이전트 정기 사용률이 3월 20%에서 10월 40%로 올라 확산 속도 자체가 빨랐다.
+- 연구진은 6개월이 논문 완성에는 짧을 수 있다는 한계를 밝혔다.
+AI 도구는 작업 착수 속도는 높여도 결과물의 질을 자동으로 올려주진 않는다는 점에서, 개발팀 생산성 지표를 잡을 때도 참고할 만하다.
+---
+title: AI 에이전트용 검색 API 스타트업 Exa, 기업가치 70억 달러로 5억 달러 유치
+category: AI
+importance: 3
+source: TechCrunch
+url: https://techcrunch.com/2026/12/09/ai-search-startup-exa-raises-500m-at-7b-valuation-a-3x-bump-in-7-months/
+summary: Exa가 Menlo Ventures 주도로 시리즈 D를 마감하며 7개월 만에 기업가치를 약 3배 끌어올렸다.
+detail: AI 에이전트를 위한 검색 엔진을 만드는 Exa Labs가 Menlo Ventures 주도로 5억 달러 시리즈 D를 유치했고, 기업가치는 70억 달러로 평가됐다.
+- 7개월 전 시리즈 C 때 기업가치는 22억 달러였다.
+- Menlo는 Exa가 최근 3년 연속 해마다 10배 넘게 성장했고 연간 반복 매출(ARR) 1억 달러를 넘었다고 밝혔다.
+- 개발자 약 100만 명, 기업 8천 곳이 쓰며 Cursor, Cognition, Lovable 등이 고객이다.
+- 웹 검색을 넘어 항공편 상태, 금융 문서, 교통 데이터 같은 에이전트용 API로 영역을 넓히고 있다.
+에이전트가 쓰는 검색·데이터 API가 독자 시장으로 커지는 흐름이라, 사내 데이터를 에이전트가 조회할 수 있는 API로 정리해 두는 일의 가치도 커지고 있다.
+---
+title: 영국 CMA, WhatsApp에서 타사 AI 에이전트 막은 Meta에 반독점 조사 착수
+category: AI
+importance: 3
+source: Engadget
+url: https://www.engadget.com/2341499/meta-faces-uk-antitrust-investigation-over-blocking-third-party-ai-agents-from-whatsapp
+summary: CMA는 조사 종료 전이라도 Meta가 경쟁 AI 에이전트를 WhatsApp에 다시 허용하도록 임시 조치를 검토 중이다.
+detail: 영국 경쟁시장청(CMA)이 Meta가 WhatsApp에서 타사 AI 에이전트 접근을 막아 경쟁법을 위반했는지 조사를 시작했다.
+- CMA는 Meta가 11월 영국 WhatsApp에 자체 에이전트 Muse를 출시하면서 경쟁 에이전트의 접근을 되돌리고 금지하는 조치를 취했다고 밝혔다.
+- 조사 종료 전에 이전 이용 조건으로 경쟁 에이전트를 허용하게 하는 임시 조치를 부과할 의향이 있다고 했다.
+- 최종 결정 전 제3자 의견과 Meta의 답변을 검토할 예정이다.
+- 앞서 6월 EU 집행위원회도 조사 기간 동안 WhatsApp을 타사 AI 챗봇에 무료로 열라고 명령한 바 있다.
+메신저 같은 대형 플랫폼에서 AI 에이전트 접근권이 규제 이슈가 되고 있어, 외부 플랫폼에 의존하는 챗봇 서비스는 정책 변화 리스크를 늘 염두에 둬야 한다.
+---
+title: 토론토대 대학원생, Claude로 공개 망원경 데이터에서 새 왜소행성 후보 발견
+category: AI
+importance: 2
+source: Anthropic
+url: https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data
+summary: Claude가 직접 짠 분석 코드로 지름 700~900km 천체 후보를 5시간이 채 안 되는 작업 끝에 찾아냈다.
+detail: 토론토대 박사과정생 Nolan Koblischke가 Claude와 함께 공개된 과거 망원경 데이터를 뒤져 새 왜소행성 후보를 찾았다.
+- 추정 지름은 700~900km로 명왕성의 약 3분의 1이며, 알려진 왜소행성·후보 중 크기 약 20위다. 찾던 Planet Nine은 아니다.
+- Claude가 shift-and-stack 소프트웨어를 직접 작성해 하늘 영역마다 최대 2만5천 개 경로를 시험한 것이 발견의 핵심이었다.
+- TESS, ZTF, Pan-STARRS 데이터에서 검출됐고, 궤도 계산에 쓰지 않은 Subaru 이미지로 교차 검증했다.
+- MIT 연구팀도 같은 천체를 독립적으로 찾았고, 두 팀 데이터를 합쳐 궤도 정밀도를 약 4배 높였다. 아직 후보 단계다.
+AI가 "코드를 짜서 데이터를 대량으로 뒤지는" 역할로 성과를 낸 사례라, 반복 분석 작업을 에이전트에 맡기는 방식의 좋은 참고가 된다.
