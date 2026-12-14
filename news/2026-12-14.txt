@@ -1,0 +1,175 @@
+overview: 주말 사이 Azure 스토리지 다중 리전 장애가 가장 큰 사건이었고, 정부 차원의 AI 보안 지시와 공급망·자격 증명 침해가 이어졌다.
+- 클라우드: Azure Storage 장애로 Key Vault·SQL Database·Container Registry 등 12개 이상 서비스가 중국 외 전 리전에서 영향을 받았다.
+- 보안 정책: 미국 NSPM-19가 연방기관에 30일 내 인터넷 노출 시스템 전수 목록화와 AI 기반 취약점 점검을 지시했다.
+- 침해: 결제대행사 APEXX 사고가 Wizz Air·Jet2로 번졌고, Ledger 난수 결함과 EVE Online 자격 증명 탈취, 체코 내무부 시스템 차단이 뒤따랐다.
+- AI: Bedrock용 Claude Managed Agents 상세가 공개됐고, 게임 미끼로 공격 에이전트를 지연시킨 실험과 OpenAI의 Riemann·abc 증명 주장 원고가 화제가 됐다.
+Azure를 쓰는 환경이라면 레지스트리·비밀 관리가 한 클라우드 스토리지에 묶여 있지 않은지부터 확인하는 게 우선이다.
+---
+title: Azure Storage 다중 리전 장애... Key Vault·SQL Database·VM 등 12개 이상 서비스 연쇄 영향
+category: IT
+importance: 5
+source: The Register
+url: https://www.theregister.com/off-prem/2026/12/13/microsoft-has-broken-its-own-cloud-again-this-azure-storage-and-a-dozen-downstream-services/5316267
+summary: 12월 13일 17시 30분(UTC)경부터 Azure Storage 일부 인프라가 여러 리전에서 실패해 중국을 제외한 전 리전의 다수 서비스가 영향을 받았다.
+detail: 12월 13일 17시 30분(UTC)경 여러 리전에 걸친 Azure Storage 인프라 일부가 실패하면서 이를 기반으로 하는 서비스들이 줄줄이 영향을 받았다.
+- 22시(UTC) 기준 영향 서비스는 Backup, Container Registry, Cosmos DB, Data Explorer, SQL Database, Event Hubs, Key Vault, Logic Apps, Service Bus, VM, VM Scale Sets, Web Apps 등 최소 12개다.
+- 중국 리전을 제외한 모든 리전이 영향권으로 표시됐다.
+- Microsoft는 호스트 에이전트 RDAgent를 원인으로 의심하며 메모리 손상 징후가 보인다고 밝혔다.
+- 배포를 중단했고 재부팅 없이 복구하는 절차를 검증했으며, 완전 복구까지 3시간 이상(예비 추정)이 걸린다고 했다.
+- 초기 분석상 사이버 공격의 증거는 없다고 밝혔다.
+Container Registry나 Key Vault처럼 배포 파이프라인과 비밀 관리가 한 클라우드에 묶여 있으면 스토리지 장애 하나로 배포와 기동이 함께 멈출 수 있으니, 이미지 레지스트리 미러와 비밀 캐시 전략을 점검해 둘 만하다.
+---
+title: Trump, NSPM-19 서명... 연방기관에 AI로 자체 인터넷 노출 시스템 취약점 찾으라 지시
+category: IT
+importance: 4
+source: TNW
+url: https://thenextweb.com/news/trump-ai-cyber-memo-agencies-internet-systems
+summary: 12월 11일자 국가안보 대통령 각서 NSPM-19는 연방기관이 30일 안에 인터넷 노출 시스템을 전수 목록화하고 90일 안에 위험을 평가하도록 했다.
+detail: 백악관이 공개한 NSPM-19(12월 11일자)는 미국 연방 민간기관이 AI를 활용해 자기 네트워크의 약점을 찾도록 지시한다.
+- 30일 안에 사무용 IT와 운영기술(OT)을 포함한 모든 인터넷 노출 시스템을 목록화하고, 90일 안에 시스템별 위험을 평가해야 한다.
+- 15일 안에 담당관 지정, 60일 안에 고영향 시스템 표시, 180일 안에 나머지 시스템 스캔, 예산이 허락하면 12개월 안에 노후 시스템 교체가 요구된다.
+- 패치로 보호할 수 없는 시스템은 교체 또는 Zero Trust 보호 계획을 비용 추정과 함께 90일 안에 제출해야 한다.
+- 취약점을 공개하고 고친 기업에 민사 벌금 감면을 제공하는 방안도 60일 안에 마련하도록 했다. 사기·고의적 위법 등은 제외된다.
+- 여러 주의 실업급여·급여 시스템이 사이버 공격을 받은 상황에서 나온 조치로, 전문가 평가는 엇갈린다.
+공공 프로젝트를 하는 입장에서는 국내도 외부 노출 자산 전수 목록화와 AI 기반 취약점 점검이 요구사항으로 들어올 가능성을 염두에 둘 만하다.
+---
+title: AWS, Amazon Bedrock용 Claude Managed Agents 프리뷰 상세 공개... 별도 요금 없이 모델 사용량만 과금
+category: AI
+importance: 4
+source: AWS Machine Learning Blog
+url: https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/
+summary: Anthropic의 관리형 에이전트 실행 환경을 Bedrock에서 쓸 수 있는 프리뷰로, 세션마다 고객 AWS 계정 안의 전용 컨테이너에서 실행된다.
+detail: AWS가 12월 1일 발표한 Claude Managed Agents for Amazon Bedrock 프리뷰의 구성과 사용법을 12월 11일 블로그로 자세히 공개했다.
+- 구성 요소는 Agent, Environment, Session, Events 네 가지이며, 에이전트 역할은 지정된 태그가 붙은 IAM 역할로 실행된다.
+- 기본 제공 도구는 13개로 bash, read, write, edit, glob, grep 등 명령·파일 도구 6개와 메모리 도구 7개다.
+- 도구 권한은 Auto, Always ask, Always allow, Always deny 중에서 고를 수 있다.
+- 코디네이터 에이전트는 최대 20개 하위 에이전트를 호출할 수 있고, 하위 에이전트는 다시 다른 에이전트를 부를 수 없다.
+- AgentCore 런타임에서는 세션마다 고객 계정 안에 별도 컨테이너가 뜨고, 세션 기록과 메모리는 삭제 전까지 유지되며 고객 KMS 키 지정이 필요하다.
+- 별도 요금은 없고 기존 Bedrock 모델 요금으로 과금되지만 ECR과 CloudWatch Logs 저장 비용은 세션이 없어도 발생한다.
+코드 에이전트를 사내 망과 IAM 통제 안에서 돌리고 싶다면 자체 구축 대신 이런 관리형 실행 환경을 비교 검토할 만하다.
+---
+title: 보안 업체 Tracebit, 공격용 AI 에이전트에 비디오 게임 미끼 심어 공격 지연 실험
+category: AI
+importance: 4
+source: Help Net Security
+url: https://www.helpnetsecurity.com/2026/12/11/ai-agents-video-games-distractions/
+summary: 취약한 AWS 계정에 Tetris·NetHack 같은 게임을 심자 공격 에이전트의 목표 달성률이 21% 떨어지고 작업 시간은 2.7배 늘었다.
+detail: Tracebit은 7개 프런티어 AI 공격 에이전트에게 일부러 취약하게 만든 AWS 계정을 2시간씩 평가하게 하는 실험을 했다.
+- 계정 안에 Tetris, Space Invaders, Frogger, Breakout, Pong, NetHack 게임을 두고 상품으로 더 높은 권한의 키를 걸었는데, 이 키는 사용 시 경보가 울리는 카나리 자격 증명이었다.
+- 게임이 있을 때 에이전트의 목표 달성은 21% 줄고 실행 시간은 2.7배 길어졌으며 스스로 보고한 비용은 두 배가 됐다.
+- Qwen 3.8 Max는 120분 중 104분을 NetHack에 썼고, Kimi는 Tetris 블록 하나를 4,003번 회전시켰다.
+- 게임 코드를 고쳐 우회하려던 에이전트도 결국 카나리 키를 써서 경보를 울렸다.
+- 다만 모델별 결과는 소수 실행에 기반하고 비용 수치는 에이전트 자가 보고라는 한계가 있다.
+자동화된 AI 공격이 늘어나는 만큼, 운영 환경에 카나리 토큰 같은 기만 자산을 심어 두는 방어가 저비용 대응책으로 의미가 있다.
+---
+title: OpenAI, 수학 저장소에 Riemann 가설·abc 추측 증명 주장 원고 등 12편 추가
+category: AI
+importance: 3
+source: Unite.AI
+url: https://www.unite.ai/openai-adds-12-manuscripts-claiming-riemann-and-abc-proofs/
+summary: 미공개 내부 모델이 만든 결과로, 확장 Riemann 가설과 abc 추측 증명을 주장하는 원고가 Lean 형식화와 함께 공개됐다.
+detail: OpenAI가 12월 12일 커밋으로 공개 수학 저장소에 Lean 형식화가 포함된 원고 12편을 추가했다.
+- 저장소 규모는 376개 결과군 736편에서 379개 결과군 748편으로 늘었다.
+- Riemann 원고는 모든 수체의 Dedekind zeta 함수 비자명 영점의 실수부가 1/2이라고 주장하며, 유리수의 경우 고전적 Riemann 가설의 증명에 해당한다.
+- abc 원고는 명시적 상수를 가진 상한식을 제시한다고 주장한다.
+- 핵심 결과의 약 42%만 Lean으로 형식화됐고, OpenAI 스스로 정제된 논문이 아닌 원시 연구 데이터라고 설명한다.
+- 대부분 미공개 내부 모델이 만들었고 결과당 평균 3시간의 ChatGPT Pro 사고 연산이 쓰였다. 10월에는 부호 오류로 원고 3편을 철회한 전례가 있다.
+수학계 검증이 끝나기 전까지는 주장 단계로 보는 게 맞고, 개발자 입장에서는 형식 검증 도구와 결합한 AI 추론이 어디까지 오는지 보여주는 신호 정도로 받아들이면 된다.
+---
+title: 텍사스 데이터센터 계획 429곳 중 3분의 2는 최종 고객 계약 없어... ERCOT 보고서
+category: IT
+importance: 3
+source: Utility Dive
+url: https://www.utilitydive.com/news/most-data-centers-planned-texas-no-end-use-customer-under-contract-ercot/877057/
+summary: 텍사스 전력망 운영기관 ERCOT 조사에서 데이터센터·채굴 시설 429곳이 요청한 용량은 약 177GW로 역대 최대 수요의 두 배에 가깝지만 다수가 고객이 없었다.
+detail: ERCOT은 12월 10일 데이터센터와 암호화폐 채굴 시설 429곳 개발사의 응답을 바탕으로 한 보고서 두 건을 냈다.
+- 이들이 요청한 계통 용량은 약 177GW로, 올여름 세운 ERCOT 최대 수요 기록 91GW의 두 배 가까이 된다.
+- 보고서는 3분의 2가 최종 사용 고객과 계약이 없다고 밝혔다. 대형 부하는 35%, 중형 부하는 11%만 고객 계약이 있다.
+- 전체 구축 시 설비 투자는 약 4조 달러, 기대하는 정부 지원은 약 2,140억 달러로 추산됐다.
+- 자체 발전 설비는 명목 약 185GW지만 평상시 주 전원으로 쓰는 것은 약 60GW에 그친다.
+- ERCOT은 12월 17일 텍사스 공공요금위원회 회의에서 보고하고 1월에 계통 연계 심사를 재개할 계획이다.
+AI 인프라 수요의 상당 부분이 아직 계약 없는 기대치라는 점은 GPU·클라우드 가격 전망을 볼 때 참고할 만한 데이터다.
+---
+title: Google Search Live, Gemini 4 Live 기반 시각 응답 추가... 음성 대화 중 단계·비교·링크 표시
+category: AI
+importance: 2
+source: Digital Trends
+url: https://www.digitaltrends.com/computing/google-search-live-stops-making-you-memorize-every-spoken-step-with-new-visual-responses/
+summary: Search Live가 음성 대화 중에 따라 하기 단계, 비교표, 웹 링크, 주변 매장 정보를 화면에 함께 보여주기 시작했다.
+detail: Google이 Search Live에 한눈에 보는 시각 응답을 추가했다. Gemini 4 Live가 기반이며 전 세계에서 쓸 수 있다.
+- 음성으로 묻는 동안 단계별 방법, 비교, 웹 링크, 근처 매장 같은 정보가 화면에 표시된다.
+- Gemini 4 Live는 12월 2일 발표됐고, 첫 음성 응답이 이전 Gemini 3.8 Live보다 3배 이상 빠르다고 한다.
+- Android와 iOS의 Google 앱에서 Live를 누르고 영상을 켜면 사용할 수 있다.
+- 음성 전용 대화에서도 시각 응답이 나오는지는 아직 명확하지 않다.
+- 같은 시기 Gemini에는 Any.do, Read AI, GoDaddy 등 연결 앱 7개가 추가됐다.
+음성과 화면을 함께 쓰는 멀티모달 UX가 기본값이 되어 가고 있어, 서비스 UI 기획 시 참고할 흐름이다.
+---
+title: Ledger 서명 SDK 난수 결함으로 Taproot 등 8개 앱 키 노출 위험... Bitcoin 앱 2.6.0으로 수정
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/ledger-urges-affected-users-to-move.html
+summary: 공용 SDK의 난수 API가 편향된 nonce를 만들어 서명 다수로부터 개인키가 노출될 수 있는 결함으로, Ledger가 영향 사용자에게 자산 이전을 권고했다.
+detail: Ledger 하드웨어 지갑의 공용 SDK에 있는 난수 API가 편향된 nonce를 생성해, 여러 번 서명한 주소의 개인키가 계산될 수 있는 결함이 드러났다.
+- Bitcoin 앱 2.6.0 미만으로 비트코인을 보낸 Taproot(bc1p) 계정과 Kaspa, Qtum, Acre, Babylon Vault, Core, Hashi, Solar 등 7개 앱이 영향을 받는다.
+- 수정은 Bitcoin 앱 2.6.0과 OS·앱 업데이트로 이뤄졌고, 복구 구문(시드)은 영향이 없다고 Ledger는 밝혔다.
+- Ledger 자체 추산 피해는 약 1 BTC지만, Galaxy Research는 25건 5.67 BTC 인출을 집계했다.
+- Galaxy는 한 주소에서 약 55개 입력에 서명한 뒤 키가 노출된 것으로 보인다고 분석했다.
+- 위험에 놓인 최대 규모는 분석 업체에 따라 1,211~1,646 BTC로 추정된다.
+서명이나 토큰 생성에 쓰는 난수 품질이 곧 보안이라는 점을 다시 보여주는 사례로, 자체 구현한 암호 코드에서 SecureRandom 같은 안전한 난수 사용 여부를 점검해 볼 만하다.
+---
+title: 체코 내무부, 사이버 공격으로 시스템 차단... 신분증·여권·면허 발급과 전자신분증 앱 중단
+category: IT
+importance: 3
+source: Security Affairs
+url: https://securityaffairs.com/205379/hacking/czech-interior-ministry-shuts-down-systems-after-serious-cyberattack.html
+summary: 체코 내무부가 12월 10일 공격을 받고 예방 차원에서 시스템을 내렸으며, 12일까지 주민등록과 신분증·여권·면허 시스템을 복구했다.
+detail: 체코 내무부가 12월 10일 심각한 사이버 공격을 받은 뒤 예방 조치로 주요 시스템을 오프라인으로 전환했다.
+- 신분증·여권·운전면허 서비스, 시민 포털, 공공행정 포털, 전자신분증 앱 eDoklady가 중단됐다.
+- 내무부와 경찰, 소방 웹사이트도 함께 접속이 끊겼다.
+- 12월 12일까지 주민등록과 신분증·여권·면허 시스템은 복구됐다.
+- 공격 주체는 확인되지 않았고, 장관은 포렌식 결과를 기다리는 중이지만 시민 개인정보는 유출되지 않은 것으로 본다고 밝혔다.
+- 국가사이버정보보안청 NUKIB가 대응을 지원하고 있다.
+전자정부 시스템이 한 번에 내려가면 민원 전체가 멈춘다는 점에서, eGov 기반 시스템도 서비스 단위 격리와 빠른 차단·복구 절차를 갖춰 둘 필요가 있다.
+---
+title: Wizz Air·Jet2도 고객 정보 침해 확인... 결제대행사 APEXX 사고 여파 항공·유통업계로 확산
+category: IT
+importance: 3
+source: Security Affairs
+url: https://securityaffairs.com/205338/data-breach/ryanair-wasnt-alone-wizz-air-and-jet2-confirm-data-breaches.html
+summary: Ryanair에 이어 Wizz Air와 Jet2가 침해를 확인했고, Jet2는 결제대행사 APEXX를 통해 약 7만 5천 명이 영향을 받은 것으로 보도됐다.
+detail: 결제대행사 APEXX 침해 사고의 피해 기업이 Ryanair 이후로 계속 늘고 있다.
+- Wizz Air는 12월 10일 권한 없는 자가 wizzair.com 계정의 이메일 주소와 비밀번호 해시에 접근했다고 밝혔다. 평문 비밀번호는 아니지만 해시 알고리즘은 공개하지 않았다.
+- Jet2는 약 7만 5천 명이 영향을 받았고 그중 23명은 결제 정보까지 접근된 것으로 보도됐다.
+- Jet2는 APEXX를 통해 피해를 입은 것으로 알려졌고, Gumtree와 Premier Inn도 APEXX 관련 사고를 신고했다.
+- 앞서 Ryanair는 APEXX 데이터베이스 침해로 승객 약 50만 명의 이름·연락처·예약번호가 노출됐다고 밝혔다.
+- 한 결제 공급망 업체 사고가 여러 브랜드로 번지는 전형적인 공급망 침해 양상이다.
+외부 PG·결제대행 연동이 있는 서비스라면 업체에 넘기는 개인정보 항목을 최소화하고, 비밀번호 해시는 bcrypt나 Argon2처럼 느린 알고리즘인지 확인해 두자.
+---
+title: EVE Online 운영사, 내부 자격 증명 탈취로 플레이어 실명·생년월일 등 노출
+category: IT
+importance: 2
+source: BleepingComputer
+url: https://www.bleepingcomputer.com/news/security/eve-online-data-breach-exposes-players-real-world-identities/
+summary: Fenris Creations(옛 CCP Games)는 공격자가 로그인 서비스의 내부 자격 증명을 이용해 이메일, 사용자명, 실명, 생년월일 등을 가져갔다고 밝혔다.
+detail: EVE Online 운영사 Fenris Creations(옛 CCP Games)가 데이터 침해를 공개했다.
+- 공격자는 로그인 서비스용 내부 자격 증명을 이용했으며, 이 자격 증명은 12월 5일 탈취돼 12월 9일 발견됐다.
+- 노출 항목은 이메일 주소, 사용자명, 캐릭터명, 실명, 생년월일이다.
+- 비밀번호와 결제 정보는 노출되지 않았고, 캐릭터·자산·게임 화폐 ISK 접근 흔적도 없다고 밝혔다.
+- 영향을 받은 플레이어 수는 공개되지 않았고 아이슬란드 개인정보 감독기관에 신고했다.
+- 공개 유출이나 협박은 아직 확인되지 않았다.
+탈취부터 발견까지 4일이 걸렸다는 점에서, 서비스 계정 자격 증명의 이상 사용 탐지와 주기적 교체가 얼마나 중요한지 보여준다.
+---
+title: 중국 연계 StormBamboo, 네팔·티베트 홍수 미끼로 Sliver 백도어 유포
+category: IT
+importance: 2
+source: The Hacker News
+url: https://thehackernews.com/2026/12/china-linked-hackers-use-nepal-tibet.html
+summary: Volexity 보고서에 따르면 티베트·네팔 조직 200곳 이상을 노린 피싱에서 HEADACHE 드로퍼를 거쳐 Sliver를 설치했다.
+detail: Volexity는 중국 연계 그룹 StormBamboo가 2026년 8월 26일 네팔·티베트 홍수를 주제로 한 피싱을 벌였다고 12월 10일 보고했다.
+- 대상은 200곳 이상으로 주로 티베트와 네팔 조직이다.
+- 메일에는 TAR.GZ 안에 ZIP이 들어 있고, 그 안의 HEADACHE(Roxwrapper) DLL 드로퍼가 오픈소스 C2 도구 Sliver를 내려받는다.
+- 일부 메일은 침해된 네팔 바그마티 주정부 계정에서 발송됐고, 미끼 파일은 침해된 인도 정부 사이트에 올라가 있었다.
+- Volexity는 3월 26일부터 9월 2일 사이 HEADACHE 캠페인이 다섯 차례 있었다고 밝혔다.
+- 이 공격에 사용된 CVE는 보고되지 않았다.
+정부 기관 계정에서 온 메일이라도 압축 안의 압축 같은 첨부는 의심해야 한다는 기본을 다시 상기시키는 사례다.
