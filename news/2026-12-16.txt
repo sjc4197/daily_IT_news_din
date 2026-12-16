@@ -1,0 +1,172 @@
+overview: 오늘은 개발 도구와 엔터프라이즈 장비를 노린 공격이 AI 자동화와 맞물린 날이고, AI 쪽은 컴퓨터를 직접 조작하는 에이전트 출시가 이어졌다.
+- 보안: Vite 개발 서버 취약점이 AI 코딩 도구 토큰과 K8s·AWS 자격 증명 탈취에 악용됐고, Citrix NetScaler는 AI 에이전트 추정 공격자에게 6시간 만에 털렸다.
+- 패치: Oracle 12월 CPU가 305건을 수정했고 Database XML DB의 무인증 원격 취약점(CVSS 9.8)이 포함됐다.
+- 사고: Allstate가 장애 원인을 AI 기반 공격으로 인정했고, 스페인 Redsys에서는 카드 약 50만 장이 노출됐다.
+- AI: OpenAI Skydive와 Google Gemini 에이전트가 PC·폰을 대신 조작하는 기능을 내놨고, DeepSeek는 763B 공개 모델의 에이전트 성능을 크게 끌어올렸다.
+Docker·K8s 쓰는 개발 PC 입장에서는 Vite 개발 서버 노출 여부와 로컬 자격 증명부터 점검하고, Oracle DB 고객사가 있다면 12월 CPU 일정을 잡는 게 우선이다.
+---
+title: Vite 개발 서버 취약점 CVE-2026-140097 실제 악용... Claude Code·Codex 자격 증명 노리는 백도어 심어
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/attackers-exploit-critical-vite-bug-to.html
+summary: 네트워크에 노출된 Vite 개발 서버를 뚫고 AI 코딩 도구 토큰과 클라우드·K8s 자격 증명을 훔치는 공격이 확인됐다.
+detail: Vite의 부적절한 이스케이프 취약점 CVE-2026-140097(CVSS 9.1)이 실제 공격에 쓰이고 있으며 CISA가 KEV에 추가했다.
+- 공격 조건은 --host 또는 server.host 옵션으로 개발 서버를 네트워크에 노출한 경우다.
+- 심어진 임플란트는 숨은 경로 /_sw_rpc 에서 대기하며 http·https Server의 emit을 패치해 POST로 받은 JavaScript를 실행한다. 별도 C2 없이 공격자 요청 응답으로 결과를 돌려준다.
+- 탈취 대상은 Claude Code 자격 증명(macOS Keychain 사본 포함), OpenAI Codex 토큰, Antigravity·Gemini CLI용 Google OAuth 토큰, AWS·Kubernetes 자격 증명, .env 파일 등이다.
+- 비밀번호 없는 sudo가 있으면 그대로 쓰고, 없으면 Docker 소켓으로 특권 컨테이너를 띄워 /etc를 마운트해 sudo 권한을 얻은 뒤 SSH 키까지 심는다.
+- Lupovis는 12월 12일 7시간 안에 임플란트 3개 버전을 확인했고, 이 계열은 20개국 39개 네트워크의 48개 주소에서 유입됐다.
+프런트 개발 서버를 --host로 띄워 두는 습관과 개발 PC의 Docker 소켓 노출이 그대로 권한 상승 경로가 되니 Vite 업데이트와 함께 로컬 자격 증명 관리부터 점검해야 한다.
+---
+title: Oracle 12월 Critical Security Patch Update, 보안 패치 305건... Database XML DB 무인증 원격 취약점 CVSS 9.8
+category: IT
+importance: 5
+source: Oracle
+url: https://www.oracle.com/security-alerts/cspudec2026.html
+summary: Oracle이 12월 15일 정기 보안 패치를 내고 Database Server의 CVSS 9.9·9.8 취약점을 포함해 305건을 수정했다.
+detail: Oracle이 12월 15일 December 2026 Critical Security Patch Update를 공개했다. 전체 신규 보안 패치는 305건이다.
+- Database Server 패치는 3건으로, Oracle Text의 CVE-2026-127506(CVSS 9.9)과 XML Database의 CVE-2026-127507(CVSS 9.8), CVE-2026-127508(CVSS 7.1)이다.
+- CVE-2026-127507은 인증 없이 HTTPS로 원격 공격이 가능하며 19.3~19.32, 21.3~21.24, 23.4.0~23.26.3 버전이 영향을 받는다.
+- Database 제품군 전체로는 Autonomous Health Framework 3건, Essbase 2건 등 9건이 포함됐다.
+- 이 밖에 Fusion Middleware, E-Business Suite, PeopleSoft, Siebel CRM, Virtualization 등 주요 제품군이 대상이다.
+공공·eGov 프로젝트에서 Oracle DB를 쓰는 고객사가 있다면 XML DB 무인증 원격 취약점부터 패치 일정을 잡아야 한다.
+---
+title: Citrix NetScaler SVM 인증 우회 CVE-2026-141110, AI 에이전트 추정 공격자가 6시간 동안 설정 탈취
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/suspected-ai-agent-exploits-critical.html
+summary: 공개 PoC를 받아 정찰부터 설정 탈취, 바인드 셸까지 6시간 만에 해치운 공격이 AI 에이전트 소행으로 의심된다.
+detail: NetScaler SVM 관리 인터페이스의 인증 우회 취약점 CVE-2026-141110(CVSS 9.4)이 악용되고 있다고 Defused Cyber가 보고했다.
+- 인증 없는 공격자가 장비의 제한된 자원에 접근할 수 있으며, SVM 관리 인터페이스에 접근 가능해야 한다.
+- Defused Cyber는 하나의 AI 침투 테스트 에이전트가 IP 3개를 돌려 가며 공개 PoC를 실행하고 6시간 동안 정찰, 설정 탈취, 외부 통신 테스트, 바인드 셸, 변조까지 진행했다고 본다. AI 소행은 어디까지나 추정이다.
+- 수정 버전은 ADC·Gateway 14.1-73.64 이상, 13.1-64.43 이상이며 FIPS·NDcPP·SVM 빌드도 각각 수정판이 나왔다.
+- 권고는 패치 적용과 함께 SVM 관리 접근을 제한하고 신뢰할 수 없는 네트워크에 두지 않는 것이다.
+공개 PoC가 나오면 몇 시간 안에 자동화된 공격이 들어온다는 전제로 관리 인터페이스 노출부터 막아야 한다.
+---
+title: Allstate, 대규모 시스템 장애 원인이 AI 기반 사이버 공격이었다고 SEC에 인정
+category: IT
+importance: 4
+source: TechCrunch
+url: https://techcrunch.com/2026/12/15/allstate-finally-admits-massive-tech-outage-was-caused-by-ai-driven-cyberattacks/
+summary: 미국 보험사 Allstate가 11월 18일부터 이어진 장애가 AI 기반 공격 때문이라고 SEC 공시에서 밝혔다.
+detail: Allstate가 새 SEC 공시에서 자사 시스템이 AI 기반으로 추정되는 사이버 공격을 받았다고 밝혔다.
+- 회사는 2026년 11월 18일부터 의심스러운 활동을 확인했고, 이 때문에 애플리케이션을 내리고 다른 시스템 접근도 중단했다.
+- 전체 범위와 영향은 아직 조사 중이며 재무적으로 중대한 영향은 없다고 본다.
+- 대리점에는 장애 관련 운영비로 1인당 최소 500달러에서 최대 1만 5천 달러, 평균 약 2천 달러를 지원한다.
+- 같은 시기 Athene, MetLife, Principal Financial 등 미국 금융·보험사도 잇따라 침해를 겪었다.
+- 그동안 장애를 필요한 조치라고만 설명하다 뒤늦게 공격을 인정해 공시 지연 논란도 나온다.
+AI 자동화 공격이 대형 기업의 전면 장애로 이어지는 사례가 쌓이고 있어, 침해 시 서비스 격리·복구 절차를 미리 문서화해 둘 필요가 있다.
+---
+title: 스페인 결제망 Redsys 전자상거래 게이트웨이 침해, 카드 약 50만 장 노출
+category: IT
+importance: 3
+source: BleepingComputer
+url: https://www.bleepingcomputer.com/news/security/hackers-breach-redsys-payment-gateway-500-000-credit-cards-exposed/
+summary: 스페인 최대 결제 처리업체 Redsys가 온라인 결제 게이트웨이 침해로 카드 번호·유효기간·CVV가 노출됐다고 밝혔다.
+detail: 160만 가맹점, 연간 약 215억 건 거래를 처리하는 Redsys의 전자상거래 결제 게이트웨이 일부가 뚫렸다.
+- 침해는 11월 30일 탐지됐고 회사는 현재 차단을 마쳤다고 밝혔다.
+- 노출 가능 카드는 약 50만 장으로 Redsys가 처리하는 결제 수단의 약 0.34%다. 초기 보도된 300만 장은 회사가 정정했다.
+- 노출 정보는 카드 번호, 유효기간, CVV이며 카드 소유자 이름 포함 여부는 보도마다 엇갈린다.
+- 카드 정보를 직접 입력한 온라인 구매자만 해당하며 오프라인 단말기, Bizum 송금, 저장된 카드 결제는 영향이 없다.
+- 현재까지 관련 부정 사용 기록은 없으며 감독·개인정보·사이버보안 당국에 신고했다.
+결제 입력 화면을 직접 다루는 서비스라면 결제 페이지 스크립트 변조 탐지와 PG 연동 구간 점검을 다시 확인할 만하다.
+---
+title: Apple iOS 27.3, 수정됐던 iCloud Private Relay 실제 IP 노출 버그 재발
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/apple-ios-273-brings-back-icloud.html
+summary: 8월에 고쳤던 WebTransport 경유 실제 IP 노출 문제가 iOS 27.3에서 회귀 버그로 다시 나타났다.
+detail: 연구자 Talal Haj Bakry와 Tommy Mysk가 iOS 27.3에서 iCloud Private Relay를 켜도 실제 IP가 노출되는 문제가 되살아났다고 밝혔다.
+- 원래 버그는 CVE-2026-65352(CVSS 4.3, WebKit 정보 노출)로 iOS 26.6.1과 macOS 26.6.2에서 수정됐고 iOS 27.2.1까지는 유지됐다.
+- 원인은 WebTransport가 프록시 설정을 우회하는 회귀로, iOS용 Tor 브라우저 등에서도 실제 IP가 새어 나갈 수 있다.
+- 연구자들은 원래 수정 커밋 일부가 WebTransport 프록시 변경이 들어간 브랜치에 빠진 것으로 추정한다.
+- 아직 공식 패치는 없으며 WebTransport를 끄는 Lockdown Mode가 임시 대응책이다.
+보안 수정이 브랜치 병합 과정에서 빠져 회귀하는 전형적인 사례라, 우리도 보안 패치에는 회귀 테스트를 반드시 붙여야 한다는 교훈이다.
+---
+title: Cloudflare, 미공개 미국 AI 기업과 7년 86억 달러 컴퓨팅 계약
+category: IT
+importance: 3
+source: AIToolsRecap
+url: https://aitoolsrecap.com/Blog/cloudflare-86-billion-cpu-deal-unnamed-ai-company
+summary: Cloudflare가 처음으로 단일 고객 전용 하드웨어를 배정하는 대형 CPU 컴퓨팅 계약을 맺었다.
+detail: Cloudflare가 이름을 밝히지 않은 미국 AI 기업과 7년간 86억 달러가 넘는 계약을 체결했다고 공시했다.
+- 계약은 CPU 컴퓨팅 79억 달러와 클라우드 서비스 7억 5천만 달러 이상으로 구성된다.
+- 약 23억 달러의 추가 설비 투자가 필요하며 보유 현금·증권 51억 달러로 충당한다.
+- Cloudflare가 단일 고객에게 하드웨어 용량을 전담 배정하는 것은 이번이 처음으로 전해졌다.
+- 발표 뒤 주가는 시간외 거래에서 약 4% 올랐다.
+GPU뿐 아니라 에이전트 실행용 CPU 수요까지 AI 랩이 대량으로 선점하기 시작했다는 신호로, 중장기 클라우드 단가에 영향을 줄 수 있다.
+---
+title: DeepSeek-V4.1-Flash-1214 공개... 병렬 도구 호출·컴퓨터 사용 강화, Terminal-Bench 39.2에서 61.1로
+category: AI
+importance: 4
+source: Hugging Face
+url: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
+summary: DeepSeek가 763B 파라미터 MIT 라이선스 모델을 업데이트해 에이전트·코딩 성능을 크게 끌어올렸다.
+detail: DeepSeek가 V4.1-Flash의 업그레이드판 DeepSeek-V4.1-Flash-1214를 Hugging Face에 MIT 라이선스로 공개했다.
+- 파라미터는 763B, 컨텍스트 창은 1M 토큰이다.
+- 자체 측정 Terminal-Bench 4.1 점수는 61.1로 10월 체크포인트(39.2)보다 크게 올랐고, 비교표의 Claude Opus 5.5는 66.4, GPT 6.2 Sol은 61.5다.
+- OSWorld V2.1은 83.3(82개 오프라인 부분집합 기준)으로 이전 74.9보다 올랐다.
+- 병렬 도구 호출로 도구 왕복 횟수와 전체 처리 시간을 줄였고, 코딩 에이전트 벤치마크는 Claude Code 하네스로 돌렸다고 밝혔다.
+- 다만 카드에서 스스로 선도 상용 모델에는 아직 뒤진다고 적었다.
+- vLLM·SGLang 서빙 가이드가 함께 제공된다.
+공개 가중치 모델로 사내 코딩 에이전트를 자체 호스팅하는 선택지가 한층 현실적이 됐지만, 763B 규모라 GPU 비용 계산이 먼저다.
+---
+title: OpenAI, ChatGPT 데스크톱용 고속 컴퓨터 제어 기능 Skydive 공개
+category: AI
+importance: 4
+source: OpenAI
+url: https://openai.com/index/meet-skydive/
+summary: 음성·텍스트로 Mac을 조작하는 Skydive가 기존 ChatGPT 컴퓨터 사용 기능보다 10배 이상 빠르다고 OpenAI가 밝혔다.
+detail: OpenAI가 ChatGPT macOS 데스크톱 앱에서 음성이나 텍스트로 컴퓨터를 조작하는 Skydive를 12월 14일 공개했다.
+- 응답 속도는 기존 컴퓨터 사용 기능(GPT-6.1 Terra) 대비 Default 등급 17배, Fastest 등급 26배 빠르다고 한다.
+- OSWorld 2.1에서 정확도는 비슷하게 유지하면서 작업당 평균 시간이 약 11분에서 약 2분으로 줄었다.
+- EEA·영국·스위스를 제외한 Pro 사용자와 전 세계 Business Premium 사용자에게 먼저 배포되며 Windows는 곧 지원된다.
+- 별도 요금은 없고 기존 ChatGPT·Codex 사용 한도에서 차감된다.
+- 메시지 전송이나 파일 영구 삭제 같은 동작 전에는 몇 초간 멈춰 확인 기회를 준다.
+에이전트가 실제 PC를 빠르게 조작하는 시대라 개발 PC에 남은 토큰·자격 증명 관리가 더 중요해진다.
+---
+title: Google, Gemini 앱에 자율 에이전트와 Gemini 4 Live 출시
+category: AI
+importance: 4
+source: The Decoder
+url: https://the-decoder.com/googles-new-gemini-agent-and-gemini-4-live-turn-ai-into-an-autonomous-assistant/
+summary: Gemini 앱에 백그라운드로 작업을 수행하는 Agent 탭이 생기고 Gemini 4 Live가 전 세계로 배포된다.
+detail: Google이 Gemini 앱에 새 Agent 탭을 추가하고 Gemini 4 Live 배포를 시작했다.
+- 에이전트는 미국, 캐나다, 호주, 한국에서 Android, iOS, macOS, Windows, 웹으로 먼저 출시되며 다른 국가는 내년 초 예정이다.
+- 매일 아침 맞춤 브리핑을 만들고 긴급한 일이 아니면 낮에는 조용히 있는다.
+- Gmail, Calendar, Drive, Photos와 저장된 로그인 정보를 사용자가 선택해 연결할 수 있다.
+- 웹 작업은 Google Cloud Agent Compute Engine 기반의 하드웨어 격리 VM에서 돌고, 메시지 전송·결제 같은 중요한 단계는 음성이나 탭으로 명시적 확인을 받는다.
+- 대화를 끝내거나 폰을 잠가도 백그라운드 작업은 계속된다.
+- Gemini 4 Live는 Android·iOS에서 70개 이상 언어로 배포된다.
+한국이 1차 출시국에 포함돼 국내 사용자 대상 서비스도 에이전트가 사람 대신 접속하는 트래픽을 고려해야 할 시점이다.
+---
+title: AI 해석 가능성 스타트업 Goodfire, 2억 달러 투자 유치... 기업가치 21억 달러
+category: AI
+importance: 3
+source: TechCrunch
+url: https://techcrunch.com/2026/12/15/goodfire-one-of-openais-safety-auditors-raises-200m-at-2-1b-valuation/
+summary: OpenAI 안전 감사 기관 중 하나인 Goodfire가 NEA 주도로 시리즈 C 2억 달러를 유치했다.
+detail: AI 모델 내부 동작을 해석하는 안전 스타트업 Goodfire가 시리즈 C로 2억 달러를 유치했다.
+- 투자는 NEA가 주도했고 Semafor에 따르면 기업가치는 21억 달러다.
+- Battery Ventures, Sound Ventures, Lightspeed, Salesforce 등이 참여했다.
+- 2024년 6월 설립된 회사로 CEO는 공동 창업자 Eric Ho다.
+- 11월에는 OpenAI가 새 안전 절차를 위한 소수 감사 기관 중 하나로 Goodfire를 선정했으며, Apollo Research, METR, Transluce도 함께한다.
+- Eric Ho는 해석 가능성을 풀면 원치 않는 행동을 감시할 수 있다고 말했다.
+모델 안전성 검증이 별도 산업으로 커지고 있다는 흐름으로 참고할 만하다.
+---
+title: Claude, iOS·Android에서 대화로 홈 화면 위젯 만드는 기능 출시
+category: AI
+importance: 2
+source: TechCrunch
+url: https://techcrunch.com/2026/12/15/claude-now-lets-you-create-widgets-on-ios-and-android/
+summary: Claude에게 원하는 위젯을 설명하면 앱스토어 심사 없이 기기에서 도는 미니 앱 위젯을 만들어 준다.
+detail: Anthropic이 Claude 모바일 앱에 사용자 맞춤 위젯 생성 기능을 내놨다.
+- 사용자가 원하는 위젯을 설명하면 Claude가 만들어 주며, 앱스토어 제출 없이 기기에서 실행되는 미니 앱 형태다.
+- 홈 화면 위젯 추가 메뉴나 대화 화면에서 바로 홈 화면에 붙일 수 있다.
+- 연결된 앱이나 웹사이트를 지식 기반으로 활용할 수 있다.
+- Pro, Max, Ultra 구독자 대상이며 Android 12 이상, iOS·iPadOS 26.4 이상이 필요하다.
+- MacRumors 등 일부 매체는 베타로 소개했다.
+간단한 사내 지표 확인용 위젯 정도는 코드 없이 만들어 볼 수 있는 수준이다.
