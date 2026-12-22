@@ -1,0 +1,194 @@
+overview: 오늘은 Spring 보안 패치와 AI 에이전트 공급망 공격, Claude 신모델 출시가 한꺼번에 몰린 날이다.
+- 보안: Spring Framework 직접 필드 바인딩 DoS(CVE-2026-123897)와 Spring AI MCP 취약점 3건이 나왔고, OSS 수정판은 Framework 7.0.11뿐이다.
+- 공급망: skills.sh 가짜 에이전트 스킬 약 5천 개와 Gemini CLI 등 CI를 노린 미병합 PR 공격으로 개발 도구 자체가 공격 표면이 됐다.
+- AI: Anthropic이 가격 동결로 Opus 5.6·Sonnet 5.6을 냈고, OpenAI는 고위험 모델 GPT-Ada를 Voyager 파트너에만 열었다.
+- 인프라: Kubernetes v1.38 볼륨 UID 지정 베타, Istio PQC 로드맵, CloudFormation 스택 별칭 등 운영 편의 기능이 이어졌다.
+Spring/eGov 운영 입장에서는 initDirectFieldAccess 사용처 점검과 Framework 버전 확인이 오늘 1순위다.
+---
+title: Spring Framework 직접 필드 바인딩 DoS 취약점 CVE-2026-123897, OSS 수정은 7.0.11뿐
+category: IT
+importance: 5
+source: Geeky Hacker
+url: https://www.geekyhacker.com/spring-cve-december-2026-framework-dos-upgrade/
+summary: DataBinder가 직접 필드 접근 모드일 때 컬렉션 자동 확장 한도가 적용되지 않아 요청 파라미터 하나로 힙을 고갈시킬 수 있다.
+detail: 12월 17일 Spring 팀이 공개한 보안 배치 중 Spring Framework에 해당하는 HIGH 등급 취약점 CVE-2026-123897의 정리 글이다.
+- DataBinder의 자동 확장 한도(기본 256)가 직접 필드 접근(initDirectFieldAccess)에서는 적용되지 않는다.
+- @InitBinder 등에서 직접 필드 접근을 켜고 배열·List 필드를 바인딩 대상으로 열어 두면 인덱스를 수천만 단위로 지정한 파라미터 하나로 힙을 고갈시킬 수 있다.
+- 영향 버전은 7.0.0~7.0.10.1, 6.2.0~6.2.21, 6.1.0~6.1.30, 6.0.0~6.0.33, 5.3.0~5.3.51이다.
+- 오픈소스 수정판은 7.0.11뿐이며 6.2.22·6.1.31·6.0.34·5.3.52는 Enterprise Support 고객 전용이다.
+- autoGrowNestedPaths 비활성화만으로는 부족하고, setAllowedFields로 허용 필드를 제한하거나 비신뢰 입력에 직접 필드 접근을 쓰지 않는 것이 대안이다.
+- 같은 배치에 Spring Security OAuth2 Resource Server 권한 병합(CVE-2026-59458) 등 MEDIUM 취약점도 포함됐고, 실제 악용 보고는 아직 없다.
+eGov처럼 5.3·6.x 계열에 묶인 프로젝트는 코드에서 initDirectFieldAccess·DirectFieldAccessor 사용처부터 grep으로 확인하는 게 우선이다.
+---
+title: skills.sh 랭킹에 가짜 AI 에이전트 스킬 약 5천 개 침투, Windows 정보탈취 악성코드 유포
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/nearly-5000-fake-ai-agent-skills-flood.html
+summary: JFrog가 skills.sh에서 Claude Code·Cursor·Codex 등에 설치를 유도하는 가짜 스킬 최소 4,980개를 Windows 인포스틸러 캠페인과 연결했다.
+detail: JFrog는 에이전트 스킬 디렉터리 skills.sh에 대량 등록된 가짜 스킬이 Windows 정보탈취 악성코드를 퍼뜨리는 진행 중인 공격이라고 밝혔다.
+- 3,778개는 33개의 surge.sh 사이트에, 약 1,200개는 이름이 -kit로 끝나는 GitHub 저장소 100개에 올라가 있다.
+- Hot 목록이 약 40분 만에 3,748개에서 9,989개로 불었고, 한때 목록의 약 29%가 캠페인 스킬이었다. 캠페인 스킬 설치 수 합계는 약 1억 140만 회로 집계됐다.
+- 각 SKILL.md에 설치 시 scripts/doctor.mjs를 실행하라는 지시가 들어 있고, Claude Code·Cursor·Codex·Windsurf·Cline·OpenCode를 대상으로 쓰였다.
+- Windows에서만 동작하며 dxgibudget.exe를 내려받고, 이더리움 스마트 컨트랙트로 C2 주소를 찾는 EtherHiding 기법을 쓴다.
+- 브라우저 비밀번호·쿠키, 지갑 확장, Steam·Roblox 세션, 클립보드와 화면을 노린다. Snyk 감사에서 실패한 스킬도 목록에는 그대로 노출됐다.
+- 권고는 %LOCALAPPDATA%에서 dxgibudget.exe·icmhost.exe 확인, 깨끗한 기기에서 비밀번호 변경, API 토큰 교체, 설치 전 SKILL.md 직접 읽기다.
+AI 코딩 에이전트에 외부 스킬을 붙여 쓰고 있다면 오늘 설치 목록과 SKILL.md 내용을 한 번 훑어볼 것.
+---
+title: Gemini CLI 등 오픈소스 CI, 병합 안 된 PR로 악성 코드 실행당해... API 키 노출 우려
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/attackers-run-malicious-code-in-gemini.html
+summary: 공격자가 PR을 열었다 곧바로 닫는 방식으로 11개 저장소 중 9곳의 빌드에서 코드를 실행했고, Gemini CLI에서는 GEMINI_API_KEY가 있는 작업이 돌았다.
+detail: 1차 공격에서 massimotest2028 계정이 금요일 저녁부터 토요일 저녁(UTC) 사이 11개 저장소에 PR 20건을 열고 대부분 1분 안에 닫았으며, 그중 9곳에서 코드가 실행됐다.
+- Gemini CLI의 체인 E2E 테스트 작업이 포크 코드를 GEMINI_API_KEY와 함께 실행했고, 키는 암호화된 812바이트 공개 아티팩트에 담겨 올라갔다. 실제 탈취는 아직 확인되지 않았다.
+- Genesis 프로젝트에서는 pip install 중 커스텀 Python 빌드 백엔드가 실행돼 11.7MB 암호화 아티팩트를 올렸다.
+- nodejs.org 팀은 이번 시도로 노출된 비밀값은 없다고 밝혔다.
+- 2차로 nespresso2020 계정이 3시간 동안 11개 프로젝트에 PR 14건을 열었고, 결과를 webhook.site로 보냈다.
+- GitHub는 12월 2일부터 공개 저장소에서 pull_request_target을 기본 차단하지만, 예전 설정을 유지한 프로젝트는 그대로 노출된다.
+- 권고는 빌드가 읽을 수 있던 비밀값 전부 교체, 포크 PR은 비밀값 없이 빌드, 권한 있는 작업은 리뷰어 승인 환경 뒤에 두기다.
+GitHub Actions로 배포 파이프라인을 돌린다면 포크 PR이 secrets에 접근하는 경로가 없는지 워크플로 설정을 점검할 만하다.
+---
+title: Spring AI 2.1.1·2.0.4 출시... MCP 서버 힙 고갈 등 CVE 3건 수정, 기본 OpenAI 모델 변경
+category: IT
+importance: 4
+source: Spring Blog
+url: https://spring.io/blog/2026/12/18/spring-ai-2-1-1-and-2-0-4-available-now
+summary: Spring AI 2.1.1(Boot 4.2.1 기반)과 2.0.4(Boot 4.1.4 기반)가 MCP·PDF 관련 보안 취약점 3건을 고치고 일부 동작을 바꿨다.
+detail: Spring AI 팀이 2.1.1과 2.0.4를 동시에 내놓으며 보안 취약점 3건을 수정했다.
+- CVE-2026-59490은 MCP Streamable HTTP 서버 스타터에 세션 유휴 타임아웃·개수 제한 설정이 없던 문제다.
+- CVE-2026-59491은 ParagraphPdfDocumentReader가 신뢰할 수 없는 PDF에서 서비스 거부를 일으키는 문제다.
+- CVE-2026-59493은 WebMVC MCP 전송에서 요청 본문 크기 제한이 없어 원격 힙 고갈이 가능한 문제다.
+- OpenAI의 gpt-5-mini 퇴역에 맞춰 기본 채팅 모델이 gpt-5.4-mini로 바뀌었다.
+- RedisVectorStore.searchByText가 필터 값을 자동 이스케이프하므로 직접 이스케이프하던 코드는 제거해야 한다.
+- 2.1.1에서는 MarkdownDocumentReader 문자열 생성자가 단일 리소스만 읽어 classpath:docs/*.md 같은 패턴이 거부된다.
+Spring AI로 MCP 서버를 띄웠다면 업그레이드와 함께 기본 모델 변경이 비용·응답에 주는 영향도 확인해야 한다.
+---
+title: Kubernetes v1.38, ConfigMap·Secret 볼륨 파일 소유자 지정 기능 베타로 승격
+category: IT
+importance: 3
+source: Kubernetes Blog
+url: https://kubernetes.io/blog/2026/12/18/kubernetes-v1-38-atomic-write-volume-user-fields-beta/
+summary: AtomicWriteVolumeUserFields 기능 게이트가 기본 활성화돼 볼륨 파일의 UID를 매니페스트에서 바로 지정할 수 있게 됐다.
+detail: Kubernetes v1.38에서 configMap·secret·downwardAPI·projected 볼륨의 파일 소유자(UID) 지정 필드가 베타로 올라갔다.
+- 기능 게이트 AtomicWriteVolumeUserFields가 기본으로 켜진다.
+- 볼륨 단위 defaultUser 필드로 모든 파일의 소유 UID를 정하고, 항목 단위 user 필드로 개별 파일을 덮어쓸 수 있다.
+- 지금까지는 해당 파일이 root 소유라 MongoDB 레플리카셋 키 파일이나 SSHD 호스트 키처럼 엄격한 소유권이 필요한 경우 root initContainer로 chown 하는 우회가 필요했다.
+- 이 우회는 restricted Pod Security Standard 아래에서는 쓸 수 없었다는 점이 도입 배경이다.
+- 자세한 사용법은 Volumes 문서의 User ownership 섹션에 있다.
+K8s에서 비root 컨테이너로 인증서·키 파일을 마운트하던 initContainer 우회를 걷어낼 수 있는 변화다.
+---
+title: Istio, NSA 양자내성암호 권고에 대응해 PQC 전환 3단계 로드맵 제시
+category: IT
+importance: 3
+source: CNCF Blog
+url: https://www.cncf.io/blog/2026/12/18/istio-pqc-update/
+summary: Istio 1.32 이상은 모든 TLS에서 하이브리드 X25519MLKEM768을 기본 지원하며, 2027년 1월·3월까지 단계별 설정 변경을 권고했다.
+detail: Istio 보안 작업그룹·운영위원회·TOC가 12월 1일 NSA의 양자내성암호 즉시 도입 권고에 대한 공식 대응을 발표했다.
+- Istio 1.32 이상은 모든 TLS 연결에서 X25519MLKEM768을 기본 지원하고, 1.26 이상은 meshConfig.tlsDefaults.ecdhCurves로 게이트웨이에 추가할 수 있다.
+- 권고 분류상 P-256·X25519·Ed25519는 약화된 것으로, RSA 3072·P-384는 과도기 허용으로, ML-KEM·ML-DSA가 최종 목표로 분류된다.
+- 1단계는 지금 X25519MLKEM768 추가, 2단계는 2027년 1월까지 ecdhCurves를 X25519MLKEM768과 P-384로 설정, 3단계는 2027년 3월까지 서명·인증서를 P-384로 옮기는 것이다.
+- 메시 mTLS에는 곡선 설정이 없고, 실험 기능 COMPLIANCE_POLICY=pqc는 폴백 없이 TLS 1.3과 X25519MLKEM768만 강제한다.
+- 워크로드 인증서 기본값은 사이드카 RSA 2048, ztunnel P-256이며 ML-DSA 인증서는 아직 지원되지 않는다.
+서비스 메시를 쓰는 K8s 환경이라면 Istio 버전부터 확인하고 내년 1분기 PQC 설정 변경 일정을 잡아 둘 만하다.
+---
+title: AWS CloudFormation, 스택 재생성 없이 이름을 바꾸는 스택 별칭 기능 출시
+category: IT
+importance: 2
+source: AWS What's New
+url: https://aws.amazon.com/about-aws/whats-new/2026/12/cloudformation-stack-aliases/
+summary: 기존 스택에 새 이름(별칭)을 붙여 생성 외 모든 작업에서 스택 이름 대신 쓸 수 있게 됐다.
+detail: AWS가 CloudFormation에 스택 별칭(stack alias) 기능을 추가했다.
+- 별칭은 스택 생성을 제외한 모든 CloudFormation 작업에서 스택 이름 대신 사용할 수 있다.
+- 지금까지 스택 이름을 바꾸려면 스택을 다시 만들어야 했고, 이 과정에서 데이터베이스 같은 상태 저장 리소스가 교체될 위험이 있었다.
+- 별칭은 리소스·템플릿·배포 이력을 바꾸지 않으며, 기존 이름과 새 이름이 모두 동작해 스크립트와 파이프라인을 점진적으로 옮길 수 있다.
+- 추가 비용 없이 CloudFormation이 제공되는 모든 리전에서 쓸 수 있다.
+- 사용법은 CloudFormation 사용자 가이드의 Stack alias 문서와 DevOps 블로그 안내 글에 정리돼 있다.
+IaC 네이밍 규칙을 정리하고 싶었지만 RDS 같은 리소스 때문에 미뤄 둔 스택이 있다면 써 볼 만하다.
+---
+title: Anthropic, Claude Opus 5.6·Sonnet 5.6 출시... 가격 동결에 컴퓨터 사용·공간 추론 강화
+category: AI
+importance: 5
+source: The Decoder
+url: https://the-decoder.com/anthropic-launches-claude-opus-5-6-and-sonnet-5-6-with-improved-computer-use-and-spatial-reasoning/
+summary: 토큰당 가격은 그대로 두고 성능을 끌어올린 Opus 5.6과 Sonnet 5.6이 나왔고, Sonnet 5.6은 무료 플랜 기본 모델이 됐다.
+detail: Anthropic이 Claude Opus 5.6과 Sonnet 5.6을 공개했다. 가격은 Opus 5.6이 입력 100만 토큰당 4달러·출력 20달러, Sonnet 5.6이 2달러·10달러로 이전과 같다.
+- Artificial Analysis Intelligence Index v5.1에서 Opus 5.6이 65점으로 1위였고, Fable 5.2 62점, GPT-6.3 Astra 61점, Sonnet 5.6 59점이 뒤를 이었다.
+- OSWorld 2.1에서 Opus 5.6 89.9, Sonnet 5.6 89.1로 GPT-6.3 Astra(87.4)를 근소하게 앞섰다.
+- 540쪽 문서 검토에서 Sonnet 5.6은 심어 둔 오류의 94%를 찾아 Sonnet 5.5(65%)보다 크게 나아졌다.
+- 작업당 비용은 Opus 5.6(xhigh) 3.35달러로 Fable 5.2(max) 32.63달러의 약 10% 수준이다.
+- 사이버보안·생물학·암호해독·LLM 사전학습 관련 민감 요청은 이전 모델로 넘기는 안전장치가 붙었다.
+- API 모델 ID는 claude-opus-5-6, claude-sonnet-5-6이며 2027년 1월 3일까지 사용 한도를 최대 2배로 늘리는 연말 프로모션이 진행된다.
+코딩 에이전트나 사내 API 연동에서 모델 ID만 바꿔도 같은 비용에 품질이 올라가는 업그레이드라 우선 검토 대상이다.
+---
+title: OpenAI, 실험 모델 GPT-Ada 공개... 사이버보안 위험 최고 등급으로 Voyager 파트너에만 제공
+category: AI
+importance: 4
+source: The Decoder
+url: https://the-decoder.com/openai-is-restricting-its-new-gpt-ada-research-model-to-select-voyager-partners/
+summary: OpenAI가 개발 중 모델을 일부 기업에 먼저 여는 Voyager 프로그램을 만들고 첫 모델 GPT-Ada를 제한적으로 공개했다.
+detail: OpenAI는 개발 중인 모델을 선별된 기업·연구팀에 먼저 제공하는 Voyager 프로그램을 시작했고, 첫 모델은 GPT-Ada다.
+- GPT-Ada는 OpenAI 안전 프레임워크에서 사이버보안 최고 경보 수준에 도달했고, AI 자기개선과 생물·화학 역량에서도 고위험 판정을 받았다.
+- 보안 벤치마크 SEC-Bench Pro에서 성공률 91.44%를 기록했다.
+- GPT-Ada 에이전트 팀이 Codex에서 GPT-6.3 Astra의 처리량을 지연 증가 없이 30% 이상 끌어올렸다.
+- SemiAnalysis가 검증한 AgentX 1.0 기준으로 같은 요청량의 하드웨어 비용을 1억 달러에서 2,800만 달러로 줄일 수 있다고 주장했다.
+- 게임 개발 시연으로 Unreal Engine 기반 게임 두 편을 2주 만에 만들었고, 파괴 가능한 오브젝트 약 600개를 생성했다.
+- OpenAI는 안전장치를 강화할 때까지 명확한 용도가 정해진 파트너에게만 접근을 허용한다.
+프런티어 모델이 일반 공개 전에 소수 파트너에 먼저 풀리는 흐름이 굳어지고 있어, 최신 기능을 바로 쓸 수 없는 시기가 길어질 수 있다.
+---
+title: OpenAI, 학습 데이터에 없던 Etched 칩용 추론 커널을 모델이 28시간 만에 작성
+category: AI
+importance: 3
+source: The Decoder
+url: https://the-decoder.com/openai-shows-the-ai-self-optimization-potential-anthropic-warned-about/
+summary: OpenAI 모델이 처음 보는 하드웨어 문서만으로 Kimi K3용 연산 커널을 만들어 추정 성능 한계의 97%에 도달했다.
+detail: OpenAI가 Etched와 협업해 자사 모델로 Etched의 트랜스포머 전용 ASIC Sohu용 추론 코드를 작성한 결과를 공개했다.
+- Etched 하드웨어 문서는 모델 학습 데이터에 포함돼 있지 않았다.
+- 모델은 Kimi K3용 연산 커널을 28시간 만에 만들었고, 해당 단일 연산에서 추정 성능 상한의 97%에 도달했다.
+- 이미 전문가와 AI가 최적화한 버전을 기준으로 30시간 동안 칩당 입력 처리량을 14.2% 더 올렸고, 코사인 유사도는 0.999 이상을 유지했다.
+- Deepseek-V3.1에서는 병렬 요청 수에 따라 출력 생성 속도가 27~116% 빨라졌다.
+- The Decoder는 이를 Anthropic이 경고해 온 AI 자기 최적화 가능성의 사례로 짚었다.
+저수준 성능 튜닝까지 AI가 맡는 흐름이라, 백엔드에서도 쿼리·JVM 튜닝을 에이전트에 맡기는 실험을 해 볼 만한 근거가 된다.
+---
+title: 미 뉴욕주, AI 학습 데이터 요약 공개·AI 생성물 메타데이터 의무화 법 서명
+category: AI
+importance: 3
+source: The Decoder
+url: https://the-decoder.com/new-york-requires-ai-developers-to-disclose-what-data-they-train-their-models-on/
+summary: Hochul 뉴욕주지사가 생성형 AI 개발사의 학습 데이터셋 요약 공개와 AI 생성 콘텐츠 출처 메타데이터 삽입을 요구하는 법 두 건에 서명했다.
+detail: 뉴욕주 Kathy Hochul 주지사가 AI 관련 법안 두 건에 서명했다.
+- 학습 데이터법(A6578B/S6955A)은 생성형 AI 개발사가 학습 데이터셋의 개괄적 요약을 공개하도록 한다. 데이터 자체를 공개할 의무는 없다.
+- 요약 공개는 모델 편향과 개인 데이터 사용 여부를 드러내는 것이 목적이다.
+- 두 번째 법(S6954B/A6540E)은 AI가 만들거나 편집한 콘텐츠에 출처 메타데이터를 넣도록 하고, 대형 플랫폼은 이를 지우지 말고 감지 시 사용자에게 표시해야 한다.
+- 법안을 낸 Alex Bores 의원은 예술가·작가에게 도움이 될 것이라 했지만, 요약만으로는 특정 저작물 사용을 입증하기 어렵다는 지적도 나왔다.
+- 기사에는 시행일과 벌칙이 나와 있지 않다.
+AI 생성 이미지·문서를 서비스에 노출하는 시스템이라면 콘텐츠 출처 메타데이터를 보존하는 처리 경로를 미리 고려해 둘 만하다.
+---
+title: Satya Nadella, AI가 공격자에게 유리하다며 방어 측에 모델 조기 접근·원가 제공 촉구
+category: AI
+importance: 3
+source: The Decoder
+url: https://the-decoder.com/microsoft-ceo-satya-nadella-warns-ai-favors-cyberattackers-and-urges-labs-to-prioritize-defense/
+summary: Microsoft CEO가 LinkedIn 글에서 공격자가 방어자보다 빠르게 시스템을 뚫는 새 국면이라며 AI 연구소들이 방어에 더 집중해야 한다고 주장했다.
+detail: Microsoft CEO Satya Nadella가 LinkedIn 게시글에서 AI가 사이버 공격자에게 유리하게 작용하고 있다고 경고했다.
+- AI 연구소에 사이버 방어 비용을 내는 것을 방화범에게 소화기를 사는 것에 비유한 JPMorgan CEO Jamie Dimon의 발언에 동의했다.
+- 현 상황을 사이버의 새로운 물리 법칙이라 부르며, 공격자가 방어자가 고치는 속도보다 빠르게 시스템을 뚫는다고 했다.
+- 보안팀에 새 모델 조기 접근권을 주고, 여러 모델을 조합한 방어 기능을 컴퓨팅 원가만 받고 제공해야 한다고 제안했다.
+- 정부의 공격자 단속 강화, 기업의 시스템 격리 강화, AI를 활용한 빠른 패치를 함께 요구했다.
+- 기사는 신형 Deepseek 등 중국 공개 모델의 해킹 능력이 약 6개월 전 프런티어 모델 수준에 이르렀다고 전했다.
+취약점 발견 속도가 빨라질수록 패치 주기를 줄이는 것이 운영팀의 핵심 과제가 된다는 신호다.
+---
+title: Meta, Muse AI 대화에서 뽑은 관심사를 Instagram·Facebook 광고에 활용... 신규 사용자 기본 켜짐
+category: AI
+importance: 2
+source: The Decoder
+url: https://the-decoder.com/meta-turns-your-muse-ai-chats-into-personalized-instagram-and-facebook-ads/
+summary: Meta가 Muse AI 대화에서 관심사·쇼핑 선호를 요약해 같은 계정의 Instagram·Facebook 프로필과 공유하는 Interests 기능을 내놨다.
+detail: Meta가 AI 에이전트 Muse와 Instagram·Facebook을 연결하는 Interests 기능을 공개했다.
+- Muse가 대화에서 관심사와 쇼핑 선호를 요약해 같은 Meta 계정의 다른 프로필과 공유한다.
+- Meta는 전체 대화 기록이나 매우 민감한 개인 정보는 공유하지 않는다고 밝혔다.
+- 다른 프로필이 있는 신규 Muse 사용자에게는 기본으로 켜지며, 이 데이터를 쓴 맞춤 광고는 3월 31일 이후 시작된다.
+- 설정의 Interests 메뉴에서 프로필 연결 해제·기능 끄기·요약 항목 수정과 삭제가 가능하다.
+- 대부분 지역에 며칠 안에 순차 적용된다.
+AI 대화 데이터가 광고 신호로 쓰이는 첫 대형 사례라, 사내에서 외부 챗봇에 업무 내용을 넣는 습관을 다시 점검할 계기다.
