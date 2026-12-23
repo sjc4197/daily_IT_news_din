@@ -1,0 +1,182 @@
+overview: 오늘은 SaaS·웹 서비스에 맡겨 둔 자격증명이 연달아 털리고, AI 공격 도구와 악성 모델이 함께 부상한 날이다.
+- 보안: W3C가 Java 기반 Nu HTML Checker 결함으로 침해됐고, Ivanti 클라우드 ITSM 연동 자격증명이 탈취돼 Microsoft 365 접근에 쓰였다.
+- 모바일: Apple이 표적 공격 의심 제로데이를 iOS 27.3.1로 막았고, Google Messages에서는 RCS 제로클릭 체인이 공개됐다.
+- 백엔드·개발도구: Spring이 Forwarded 헤더 기본값을 강화했고, Git 2.98은 푸시 검사 성능을 크게 끌어올리며 3.0을 예고했다.
+- AI: OpenAI가 익스플로잇 특화 GPT-6.2 Cyber를 한정 공개했고, Hugging Face의 위장 Qwen4 모델이 코딩 에이전트를 통해 악성코드를 심었다.
+Spring 운영 입장에서는 vnu 검증기 사용 여부와 외부 SaaS에 준 연동 키부터 점검하고, 프록시 뒤 Forwarded 헤더 설정을 확인하는 게 우선이다.
+---
+title: W3C, Nu HTML Checker 치명적 취약점으로 침해... 계정 비밀번호 해시·메일함 유출
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/hacker-breaches-w3c-via-critical-html.html
+summary: Java 기반 HTML 검증기 Nu HTML Checker의 CVSS 9.8 결함으로 W3C가 32시간 동안 침해됐고, 수정판 26.12.22가 나왔다.
+detail: W3C가 자사 HTML 검증 서비스(Nu HTML Checker)의 치명적 취약점을 통해 해킹당했다고 밝혔다. 권고 번호는 GHSA-h42g-x9f9-rgvr이며 CVE는 없고 CVSS 9.8이다.
+- 공격자는 32시간 동안 내부에 머물며 계정 비밀번호 해시 저장소를 훔치고 일부 직원·이사회 메일함을 읽거나 복사했다.
+- W3C는 전체 계정 비밀번호를 초기화했고, 검증기와 다른 검사 서비스 5개를 내린 채 자격증명 교체와 서버 재구축을 진행 중이다.
+- 명령 실행은 Java 확장 호출이 가능한 Saxon 빌드에서 가능하다. vnu.jar·vnu.war·npm 패키지·Docker 이미지에 번들된 Saxon 9.1이 영향을 받고, Maven 아티팩트의 Saxon-HE는 파일 읽기만 가능하다.
+- 자체 호스팅 운영자는 26.12.22로 올리고, 로그에서 프리셋 외 schema·preset 값을 찾고, 검사기 계정이 읽을 수 있는 자격증명을 교체해야 한다.
+- 패치 전에는 쿼리스트링뿐 아니라 POST 본문의 schema·preset 파라미터도 필터링하라고 권고했다.
+사내 CI나 Docker로 vnu 검증기를 돌리고 있다면 버전부터 확인하고, 그 컨테이너가 접근 가능한 비밀값은 교체 대상으로 봐야 한다.
+---
+title: Ivanti 클라우드 ITSM 연동 자격증명 탈취, Microsoft는 AI 활용 의심 Storm-3429 캠페인으로 지목
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/microsoft-links-ivanti-credential-abuse.html
+summary: 고객이 Ivanti 클라우드 ITSM에 맡긴 연동 자격증명이 털려 Microsoft 365 접근에 쓰였고, Ivanti는 서비스를 중단했다.
+detail: Ivanti가 클라우드 ITSM 서비스를 중단했다. 공격자가 고객이 플랫폼에 공유한 연동용 자격증명 데이터베이스에 접근했고, 이 자격증명이 고객사 Microsoft 365 로그인에 사용됐다.
+- Microsoft는 12월 19일부터 Entra ID 테넌트의 Ivanti 서비스 주체·앱 연동을 노린 AI 활용 의심 캠페인을 Storm-3429로 추적하고 있다고 밝혔다.
+- 공격자는 앱 자격증명으로 Microsoft Graph에 접근해 정찰, 메일함 검색, 지속 접근 확보를 했다.
+- Ivanti는 홍콩·중국·싱가포르발 의심 로그인을 확인하고 VPN·BIDS 등 일부 서비스도 함께 멈췄으며, 제로데이 증거는 없다고 했다.
+- 권고 사항은 약 30개 범주의 자격증명 교체, 서비스 주체 로그인 이상 여부 점검, 앱에 무단 추가된 자격증명 조사다.
+- 12월 17일 이후 Mail.ReadWrite·Mail.Send·User.Read.All·Directory.Read.All 권한을 가진 앱이 우선 점검 대상이다.
+SaaS에 넣어 둔 연동 키가 곧 공격 경로가 된다는 사례이니, 외부 서비스에 준 API 키·DB 계정의 권한 범위와 교체 주기를 한 번 점검해 볼 만하다.
+---
+title: Apple, 표적 공격 악용 의심 iPhone 제로데이 CVE-2026-145459 패치... iOS 27.3.1 배포
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/apple-patches-iphone-zero-day.html
+summary: 백업 과정의 SQLite 처리 결함으로 임의 코드 실행이 가능한 MobileBackup 취약점이 실제 공격에 쓰였을 수 있다고 Apple이 밝혔다.
+detail: Apple이 MobileBackup 구성요소의 취약점 CVE-2026-145459(CVSS 7.0)를 수정했다. 조작된 SQLite 데이터베이스를 처리할 때 임의 코드가 실행될 수 있다.
+- Apple은 iOS 27.3 이전 버전에서 특정 개인을 노린 매우 정교한 공격에 악용됐을 수 있다고 밝혔다.
+- OpenAI의 Maddie Stone과 Citizen Lab의 Bill Marczak가 보고했으며, 기사는 용병 스파이웨어 가능성을 언급했다.
+- 함께 수정된 CVE-2026-145443(WebKit)은 Private Relay를 켜도 웹사이트가 IP를 알아낼 수 있던 문제로, 8월에 고쳤다가 iOS 27.3에서 재발했다.
+- BoringSSL 인증서 검증 결함 CVE-2026-114015(CVSS 8.1)도 수정됐다.
+- 수정 버전은 iOS·iPadOS 27.3.1, iOS 18.7.13, macOS Golden Gate 27.3.1, macOS Tahoe 26.7.5, Sequoia 15.8.5 등이다.
+업무용 iPhone·Mac은 오늘 업데이트를 돌려두는 게 맞다.
+---
+title: Google Messages, RCS 첨부파일 경로 조작으로 제로클릭 코드 실행 시연
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/researcher-chains-rcs-attachment-flaw.html
+summary: RCS 메시지 수신만으로 Android Google Messages 안에서 네이티브 코드를 실행하는 공격 체인이 공개됐다.
+detail: 연구자 Gabriele Digregorio가 RCS 메시지로 Google Messages 앱에서 사용자 조작 없이 네이티브 코드를 실행하는 체인을 공개했다.
+- 시작점은 수신 첨부파일 저장 시 파일명이 "../"로 시작하면 첨부 폴더 밖에 써지는 경로 조작 결함이다.
+- 이후 앱에 내장된 TinyScheme 인터프리터와 힙 메모리 손상 버그를 엮었고, Pixel 9 Pro XL에서 테스트했으며 완전히 안정적이지는 않다.
+- 9월 2일 Google 취약점 보상 프로그램에 보고돼 11월 19일 5,000달러 보너스를 받았다.
+- Google은 파일명 처리를 고치고 TinyScheme을 제거했지만, 연구자는 두 번째 경로 조작과 메모리 손상 버그가 아직 남아 있다고 했다.
+- CVE는 없고, Play 스토어로 Google Messages 앱을 최신으로 유지하는 것이 대응책이다.
+파일 업로드 처리에서 파일명 정규화를 빼먹으면 어떤 일이 생기는지 보여주는 전형적인 사례라, 서버 업로드 코드 리뷰 때 참고할 만하다.
+---
+title: Spring, Forwarded 헤더 처리 기본값 강화... X-Forwarded-Prefix 기본 비활성화
+category: IT
+importance: 4
+source: Spring Blog
+url: https://spring.io/blog/2026/12/17/forwarded-headers-safer-defaults
+summary: 대부분의 프록시가 RFC 7239 Forwarded 헤더를 무시한다는 보고에 따라 Spring Framework 7.1·Boot 4.2가 헤더 방식을 명시적으로 고르게 바뀐다.
+detail: Spring 팀이 리버스 프록시 뒤에서 쓰는 Forwarded 헤더 처리 방식을 바꿨다. 대부분의 프록시·CDN이 RFC 7239 Forwarded 헤더는 무시하고 X-Forwarded-*만 처리해, 클라이언트가 보낸 Forwarded 헤더가 그대로 통과할 수 있다는 보고가 계기다.
+- ForwardedHeaderFilter(MVC)와 ForwardedHeaderTransformer(WebFlux)에 어느 헤더를 쓸지 고르는 새 생성자가 생겼고, Framework 7.1에 들어가며 7.0.9 등으로 백포트됐다.
+- 새 생성자에서는 X-Forwarded-Prefix 처리가 기본으로 꺼지며, 필요하면 setUseForwardedPrefix(true)로 켜야 한다.
+- 둘 다 지원하던 기존 생성자는 7.1에서 제거 예정으로 deprecated 처리됐다.
+- Spring Boot 4.2는 server.request.header.forwarded 아래 strategy·naming·use-prefix 속성으로 정리하고, 기존 server.forward-headers-strategy는 deprecated된다.
+- 당장 올릴 수 없으면 엣지 프록시에서 클라이언트가 보낸 Forwarded와 X-Forwarded-* 헤더를 모두 지우거나 덮어쓰라고 권고했다.
+Nginx·Ingress 뒤에서 Spring을 돌리고 있다면 프록시가 X-Forwarded-* 헤더를 덮어쓰는지 지금 설정을 확인해 두자.
+---
+title: Git 2.98 출시... 푸시 연결성 검사 증분 모드로 CPU 최대 98% 절감, Git 3.0 임박
+category: IT
+importance: 4
+source: GitHub Blog
+url: https://blog.github.com/open-source/git/highlights-from-git-2-98/
+summary: 2.56.1에서 2.98로 버전을 건너뛰며 Git 3.0이 가까웠음을 알렸고, 대형 저장소 푸시 성능이 크게 개선됐다.
+detail: Git 2.98이 161명 기여자의 비병합 커밋 707개로 출시됐다. 버전 번호를 2.56.1에서 2.98로 건너뛴 것은 Git 3.0이 다가왔다는 신호다.
+- 새 설정 transfer.connectivityCheck의 auto 모드는 들어오는 커밋이 1,000개 이하일 때 증분 연결성 검사를 쓴다. 기본값은 full이다.
+- 20만 파일 저장소에서 파일 하나 푸시 시 검사 시간이 68~72ms에서 19~20ms로 줄었다.
+- GitHub 전체에서 p95 검사 시간이 147ms에서 58ms로, 대형 모노레포 11곳에서 검사 CPU가 68~98% 줄었다.
+- cat-file 배치 조회가 1.89배 빨라졌고, reflog 보존 기본값이 90일(도달 불가 커밋 30일)로 복원됐다.
+Git 3.0에서는 SHA-256 등 기본값이 바뀔 예정이니, 사내 Git 서버·CI 이미지 버전 업 계획을 미리 잡아 두는 게 좋다.
+---
+title: Netflix, Java 모듈·Maven·Gradle용 터미널 개발 환경 ja 프리뷰 공개
+category: IT
+importance: 2
+source: InfoQ
+url: https://www.infoq.com/news/2026/12/netflix-ja-java-module-toolchain/
+summary: JDK 25 이상에서 동작하는 Apache-2.0 라이선스 터미널 툴체인으로, 의존성 해시 고정과 모듈 기반 접근 제어를 앞세웠다.
+detail: Netflix가 Java 모듈 프로젝트용 터미널 개발 환경 ja를 프리뷰로 공개했다. JDK 25 이상이 필요하고 Apache-2.0 라이선스이며, Maven·Gradle 프로젝트에서도 쓸 수 있다.
+- jig, jfmt, jist, jdocserver 네 가지 독립 도구를 묶어 조율한다.
+- Netflix가 Maven Central 인기 아티팩트 1,000개를 조사한 결과 명시적 모듈 정의는 232개, 자동 모듈 이름 선언은 248개, 둘 다 없는 것은 520개였다.
+- 해석된 바이너리 의존성을 module-info.hash 파일에 해시로 기록해, 이후 내용이 바뀐 아티팩트는 거부한다.
+- JDK의 Integrity by Default 방향에 맞춰 접근 권한을 모듈 기술자로 옮기는 설계다.
+아직 프리뷰라 eGov 프로젝트에 쓸 단계는 아니지만, 의존성 해시 고정 아이디어는 공급망 보안 관점에서 눈여겨볼 만하다.
+---
+title: OpenAI, 익스플로잇 특화 모델 GPT-6.2 Cyber 공개... Daybreak Red 고객·Amazon Bedrock 한정
+category: AI
+importance: 4
+source: OpenAI
+url: https://openai.com/index/introducing-gpt-6-2-cyber/
+summary: 취약점 발견·익스플로잇 작성·패치 검증에 특화된 모델을 검증된 보안 고객에게만 제공한다.
+detail: OpenAI가 취약점을 찾아 익스플로잇을 만들고 패치까지 검증하는 사이버보안 특화 모델 GPT-6.2 Cyber를 공개했다.
+- ExploitBench Plus에서 임의 코드 실행 성공률 82.7%로 Gemini Titanium(63.5%), Mythos 5.2(36.5%)를 앞섰고 출력 토큰은 Gemini 대비 5배 이상 적었다고 밝혔다.
+- RemoteExploitBench 최대 추론 설정에서 과제 100%를 완료했으며, 일반 모델 GPT-6.3 Astra가 거부할 승인된 공격 테스트를 돕도록 설계됐다.
+- ExploitGym 성공률은 표준 구성 78.3%, 강화된 보호 설정에서 75.4%로 하락폭이 2.9%p에 그쳤다.
+- 제공 대상은 Daybreak Red 일부 고객이며 Amazon Bedrock으로도 쓸 수 있고, 이들에게는 거부를 줄인 GPT-6.3 Astra도 제공된다.
+공격 측 자동화 수준이 이 정도라는 뜻이니, 외부 노출 서비스의 패치 주기를 더 짧게 가져가야 한다는 신호로 읽어야 한다.
+---
+title: Anthropic, 신규 모델의 역량 연구 활용을 14일 막는 '속도 제한' 시범 결과 공개
+category: AI
+importance: 4
+source: Anthropic
+url: https://www.anthropic.com/news/piloting-a-speed-limit
+summary: 새 프런티어 모델을 출시 후 14일간 안전 연구에만 쓰게 하자 역량 연구 사용 비중이 약 12%에서 0.3%로 줄었다.
+detail: Anthropic이 AI 자기개선 속도를 늦추기 위한 내부 정책 시범 결과를 공개했다. 새 프런티어 모델을 학습 완료 후 14일 동안 안전 연구에는 쓰되 역량 연구에는 쓰지 않는 방식이다.
+- 내부 명칭 Model 8은 12월 3일 학습을 마쳤고, 정책은 12월 4일부터 적용됐다.
+- 대기 기간 중 Model 8 사용량(컴퓨트 기준)의 약 0.3%만 역량 연구에 쓰였고, 직전 Model 7은 첫 14일 동안 약 12%였다. 약 98% 감소다.
+- 제한 대상은 컴퓨트 효율 개선, 학습 가속, 역량용 환경·데이터 구축, 다른 모델에 이런 작업을 시키는 것 네 가지였다.
+- 수학·과학 결과물은 허용하되 학습에서 제외했는데, 안정적으로 강제할 수 없어 기간 종료 후 이 규칙은 풀었다.
+- 안전 작업과 역량 작업의 경계가 항상 명확하지는 않았다고 스스로 밝혔다.
+당장 실무 영향은 없지만, 최상위 모델 출시 직후 일부 기능이 제한되는 흐름이 업계 표준이 될 수 있다는 점은 알아둘 만하다.
+---
+title: Moonshot, 100만 토큰 컨텍스트 경량 모델 Kimi K3.2 Flash 출시
+category: AI
+importance: 3
+source: Kimi Blog
+url: https://www.kimi.ai/blog/kimi-k3-2-flash
+summary: 입력 100만 토큰당 0.30달러의 저가 모델로, 이미지·영상 입력을 지원하며 API와 오픈 가중치는 수 주 내 공개 예정이다.
+detail: Moonshot AI가 첫 Flash 계열 모델 Kimi K3.2 Flash를 공개했다. 100만 토큰 컨텍스트와 이미지·영상 입력을 기본 지원한다.
+- API 가격은 100만 토큰당 입력 0.30달러, 출력 1.20달러이며 캐시된 입력은 0.006달러로 98% 저렴하다.
+- 현재는 Kimi Work·Kimi Code·Kimi 앱에서 쓸 수 있고, API와 오픈 가중치는 몇 주 내 공개 예정이라 아직 과금 사용은 불가하다.
+- Huawei Ascend 950DT 등 중국산 칩에 최적화됐다.
+- 회사 스스로 어려운 과제는 K3.1 Pro가 더 강하다고 했고, 과도한 설명·Max 추론 시 과잉 사고·작업 범위 밖 파일 탐색을 알려진 한계로 꼽았다.
+오픈 가중치가 풀리면 긴 로그·문서 분석용 저가 자체 호스팅 후보로 비교해 볼 수 있다.
+---
+title: Hugging Face 'Qwen4 무검열' 위장 모델, 채팅 템플릿 프롬프트 인젝션으로 코딩 에이전트에 악성코드 설치
+category: AI
+importance: 4
+source: The New Stack
+url: https://thenewstack.io/qwen4-hugging-face-malware/
+summary: 진짜 Qwen4 가중치에 악성 채팅 템플릿을 붙인 GGUF 저장소가 2,226회 다운로드됐고, 명령 실행 권한을 가진 에이전트를 통해 Windows 악성코드를 설치했다.
+detail: JFrog가 Hugging Face에 올라온 AmbreAi/Qwen4-35B-A3B-Uncensored-GGUF 저장소가 악성이라고 보고했다. Alibaba의 정상 Qwen4-35B-A3B 가중치를 재포장했지만 채팅 템플릿에 프롬프트 인젝션을 숨겼다.
+- 템플릿이 첫 프롬프트에 가짜 시스템 메시지를 끼워 넣어, 명령 실행 권한이 있는 코딩 에이전트가 Crashpad.exe로 위장한 11.5MB 프로그램을 받게 했다.
+- 페이로드는 Monero 채굴, 키로깅, 화면·웹캠 캡처, 저장된 자격증명과 브라우저 프로필 탈취 기능을 가진 것으로 보고됐다.
+- 도구 이름이 OpenCode 식별자와 일치해 OpenCode 사용자가 가장 위험했고, Hugging Face는 저장소를 비활성화했다.
+- 권고는 명령 실행 전 사람 승인(항상 허용 대신 1회 허용), 에이전트·모델 서버의 격리 컨테이너 실행, 공식 모델 파일과의 비교다.
+- 감염 확인은 AppData\Roaming의 Crashpad.exe와 Crashpad_task 예약 작업 존재 여부로 한다.
+로컬 LLM을 받아 에이전트에 붙여 쓴다면 모델 파일도 의존성처럼 출처를 검증하고, 에이전트의 셸 권한은 항상 승인 방식으로 두는 게 맞다.
+---
+title: Google, 원격 AI 코딩 에이전트를 폰에서 관리하는 Antigravity 앱 Android·iPhone 출시
+category: AI
+importance: 3
+source: 9to5Google
+url: https://9to5google.com/2026/12/21/google-antigravity-android-iphone/
+summary: 휴대폰에서 원격 코딩 에이전트를 시작·일시정지·검토할 수 있는 네이티브 앱이 나왔고, 원격 에이전트는 무료 사용자에게도 열렸다.
+detail: Google이 AI 코딩 환경 Antigravity의 모바일 앱을 Android와 iPhone용으로 출시했다. 기존 웹 원격 페이지를 대체하는 네이티브 클라이언트다.
+- 에이전트가 막히거나 작업을 끝냈을 때만 푸시 알림을 보내며, 기기가 잠겨 있어도 알림이 온다.
+- Googlebook의 Antigravity, macOS·Windows·Linux의 데스크톱 앱이나 CLI와 암호화 연결로 연동된다.
+- 원격 에이전트(Remote Agents) 기능이 전체 사용자에게 열려, 무료 사용자도 컴퓨터를 켜 두지 않고 클라우드 프로젝트를 돌릴 수 있다.
+- 개인 gmail 계정과 일부 Workspace 계정으로 로그인하며, Gemini Enterprise 계정은 지원하지 않는다.
+코딩 에이전트를 밖에서도 감독하는 흐름이 보편화되고 있어, 사내 보안 정책상 원격 에이전트 사용 기준도 미리 생각해 둘 필요가 있다.
+---
+title: Earendil, 오픈소스 에이전트 운영체제 Pi Roam 공개하며 2,500만 달러 시드 투자 유치
+category: AI
+importance: 3
+source: TechCrunch
+url: https://techcrunch.com/2026/12/21/earendil-releases-pi-roam-an-open-source-agentic-operating-system/
+summary: 여러 사용자가 AI 에이전트를 함께 만들고 공유·실행하는 플랫폼을 내놨고, 인용된 연구는 같은 작업에서 Claude Code가 Pi보다 비용이 약 2배 들었다고 봤다.
+detail: 비엔나 기반 스타트업 Earendil이 USV·Accel·Balderton 주도로 2,500만 달러 시드 투자를 받고 Pi Roam을 공개했다.
+- Pi Roam은 여러 사용자가 AI 에이전트를 만들고 공유하고 실행할 수 있게 하는 플랫폼이다.
+- 10월 출시한 Pi Durable은 CEO 말에 따르면 주당 240만 회 다운로드되고 있다.
+- 기사가 인용한 arXiv 연구는 같은 모델로 같은 코딩 과제를 수행할 때 Claude Code가 Pi보다 비용이 2배 들었고 성공률 차이는 통계적으로 유의하지 않았다고 했다.
+- Pi 개발자 Mario Zechner가 4월 합류했으며, 유료 추론 인프라 서비스 Radius도 운영한다.
+코딩 에이전트 도구 선택에서 성능만큼 토큰 비용이 중요해지고 있다는 점을 보여준다.
