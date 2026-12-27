@@ -1,0 +1,201 @@
+overview: 오늘은 서드파티 스크립트를 통한 결제 스키밍과 가상화·플러그인 취약점이 겹친 보안 위주의 날이다.
+- 보안: Proxmox VE spiceterm 취약점(CVE-2026-157312)으로 컨테이너 콘솔 권한만으로 호스트 root 명령 실행이 가능해져 즉시 패치가 필요하다.
+- 공급망: PartyLine 작전과 Supré 사고처럼 CDN·외부 위젯 스크립트를 변조해 결제창을 노리는 WebRTC 스키머가 300곳 넘게 퍼졌다.
+- 사고: Nexi 카드 정보 유출과 Blackboard LMS 전면 중단, WordPress 업로드 플러그인 대량 스캔이 이어졌다.
+- AI: Claude Opus 5.6이 지능 지수 1위에 올랐고, 소형 공개 모델이 약 11개월 뒤 프런티어를 따라잡는다는 분석과 Ling-3.3-flash 공개가 나왔다.
+Spring·Docker 운영 입장에서는 Proxmox 호스트 버전 확인과 결제·업로드 화면의 외부 스크립트·CSP 점검이 오늘 가장 먼저 볼 일이다.
+---
+title: Proxmox VE spiceterm 정수 오버플로 CVE-2026-157312, 컨테이너 콘솔 사용자가 호스트 root 명령 실행 가능
+category: IT
+importance: 5
+source: StepSecurity
+url: https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root
+summary: CVSS 3.1 9.9 등급의 spiceterm 취약점으로 컨테이너 하나의 콘솔 권한만 있어도 호스트를 장악할 수 있으며, VE 9용 spiceterm 3.4.3·vncterm 1.9.3에서 수정됐다.
+detail: John Jean(Wargan)이 12월 17일 Proxmox에 제보했고, Proxmox는 12월 22일 spiceterm 3.4.3과 vncterm 1.9.3을 내놓아 취약점 5건을 한꺼번에 고쳤다(PSA-2026-00144-1).
+- 원인은 init_spiceterm()이 VD_AGENT_MONITORS_CONFIG 메시지로 들어온 화면 크기를 검사하지 않는 것으로, 2013년 10월 "remove unneeded assertion" 커밋에서 시작된 결함이다.
+- 공격 조건은 컨테이너 하나에 대한 VM.Console 권한(기본 PVEVMUser 역할에 포함), 그 컨테이너의 셸, 8006(API)·3128(SPICE 프록시) 포트 접근이다.
+- 같은 업데이트로 vncterm의 LibVNCServer 취약점 CVE-2026-157866(CVSS 3.1 9.8)도 고쳐지며, 이쪽은 8006 포트만으로 닿을 수 있다.
+- 지원이 끝난 Proxmox VE 8·7용 수정 패키지는 12월 24일 기준 없고, 12월 25일 기준 실제 악용 보고나 KEV 등재는 없다.
+- 점검은 dpkg-query -W spiceterm vncterm로 버전 확인 후 apt install --only-upgrade spiceterm vncterm, 패치가 안 되면 3128 포트 차단과 콘솔 권한 축소가 권고된다.
+사내 개발·테스트 서버를 Proxmox로 돌리고 있다면 이번 주 안에 버전부터 확인하고, VE 8 호스트는 업그레이드 계획을 잡아야 한다.
+---
+title: 결제 페이지 300곳 이상에 카드 스키밍 로더 심은 PartyLine 작전... 서드파티 스크립트·CDN 경유
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/hackers-plant-card-skimming-loaders-on.html
+summary: Guardio Labs가 8개국 300곳 넘는 결제 페이지에 GitHub·jsDelivr로 배포된 WebRTC 기반 스키머 로더가 심긴 PartyLine 작전을 공개했다.
+detail: Guardio Labs는 미국 신문사 결제창에서 발견된 스키머를 추적해 주차 과태료, 공과금, 재산세, 사회보장, 교도소 전화 충전, 티켓, 220개 넘는 가구점 플랫폼 등 300곳 이상의 결제 페이지로 이어진 PartyLine 작전을 밝혔다.
+- 1차 파동에서는 결제대행사 Payway의 공용 결제 폼이 변조돼 미국 신문사 약 80곳에 스키머가 실렸고, 악성 코드는 11월 19일 제거됐다.
+- 로더는 GitHub에 올라가 jsDelivr로 배포되며, 실제 스키머는 WebRTC 데이터 채널(UDP 40000)로 내려받는다.
+- Report URI는 9개 GitHub 계정의 악성 로더 11개가 최근 30일간 106만 회 넘게 요청됐다고 집계했고, Guardio는 11월 10일~12월 18일 169만 회 이상으로 봤다.
+- Ohey는 KghRtc(QuickFetch), CompatSkim, ChatSDK, MasB, RTCGnaw 등 5개 조직을 식별했고, RTCGnaw는 블록체인 스마트 컨트랙트로 다음 단계를 받아온다.
+- 권고 사항은 직접 호스팅하는 라이브러리 점검, 의존성 고정·검증, 넓은 CSP 허용 금지, 동적 코드 실행 제한, WebRTC 연결 모니터링이다.
+결제·신청 화면이 있는 웹 서비스라면 외부 CDN 스크립트 목록과 CSP를 다시 보고, 결제 페이지에서 WebRTC 연결이 생기면 곧바로 사고로 다뤄야 한다.
+---
+title: 호주 의류업체 Supré, WebRTC 스키머로 고객 3만2천여 명 카드 정보 유출 가능성
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/webrtc-skimmer-may-have-stolen-32000.html
+summary: Supré 결제 페이지에 11월 10일부터 12월 24일까지 스키머가 있었고, Ohey·Sansec은 KghRtc(QuickFetch) 조직의 소행으로 본다.
+detail: 호주 패션 리테일러 Supré가 32,000명 넘는 고객의 신용카드 정보가 탈취됐을 수 있다고 공개했다.
+- ABC News에 따르면 스키머는 11월 10일부터 12월 24일까지 결제 페이지에 있었고 지금은 제거됐다.
+- 로더는 AES-256-GCM으로 암호화된 HTTPS로 WebRTC 세션을 협상하고 TURN 릴레이 자격증명을 받아 데이터 채널로 스키머를 내려받는다.
+- 훔친 카드·기프트카드 정보는 RSA-1024로 암호화해 같은 채널로 내보낸다.
+- 공격자는 사이트를 직접 뚫지 않고 Clarip, UserWay, Queue-Fair 등 서드파티 스크립트와 CDN, 가짜 Google Tag Manager 컨테이너를 변조했다.
+- 관련 조직 RTCGnaw의 스키머 때문에 Electrolux도 호주 쇼핑몰 5곳의 온라인 결제를 중단했으며, 스키머는 약 4개월간 머물렀다.
+내 코드가 아니라 남의 스크립트 한 줄로 결제창이 털린다는 점에서, 외부 위젯을 붙일 때는 SRI와 CSP를 기본값으로 가져가는 게 맞다.
+---
+title: iOS의 BoringSSL 인증서 파싱 결함 CVE-2026-114015, 근처 공격자가 탭 없이 AirDrop PDF 열게 해
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/researchers-exploit-ios-certificate.html
+summary: Apple 빌드 BoringSSL이 파싱 실패한 인증서를 조용히 건너뛰는 결함으로 AirDrop 사칭이 가능했으며 iOS 27.3.1에서 수정됐다.
+detail: 보안 업체 Calif의 Stefan Esser가 Apple 빌드 BoringSSL에서 파싱에 실패한 인증서가 조용히 버려지고 다음 인증서가 진짜로 취급되는 결함을 찾았다.
+- Apple은 iOS 27.3.1에서 CVE-2026-114015로 고쳤지만 공지에는 트래픽 가로채기 위험만 적고 AirDrop은 언급하지 않았다.
+- 공격에는 근접 거리, AirDrop이 켜진 iPhone, 피해자 Apple 계정의 인증서와 서명된 검증 레코드가 필요하며 피해자 개인키는 필요 없다.
+- iOS 27.3의 iPhone 18 Pro(AirDrop 연락처만)에서 시연됐고, GitHub 권고 GHSA-94qc-mq7w-44rx는 인증서 문제에 CVSS 8.1을 매겼다.
+- AirDrop 개인키가 Secure Enclave 밖에 있고 탈취한 검증 레코드가 30일간 유효한 문제는 이번 업데이트로도 남는다.
+- 권고는 같은 Apple 계정의 모든 기기 업데이트, 업데이트 못 하는 기기는 AirDrop 수신 끔, 예상치 못한 AirDrop 요청 거절이다.
+TLS 라이브러리에서 파싱 실패를 무시하고 넘어가는 코드가 얼마나 위험한지 보여주는 사례로, 인증서 검증 로직을 직접 다룬다면 실패는 항상 치명적 오류로 처리해야 한다.
+---
+title: Nexi 해킹으로 거래 약 4만2천 건의 카드 정보 노출, 일부 CVV 포함
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/nexi-breach-exposes-card-data-from.html
+summary: 이탈리아 결제그룹 Nexi가 12월 10일 침입을 탐지했으며, 약 42,000건 거래의 카드 정보와 일부 CVV가 유출됐다고 밝혔다.
+detail: 이탈리아 결제그룹 Nexi가 시스템 무단 접근을 공개했고, 공격자는 일부 고객의 결제 거래 데이터와 카드 정보를 수집했다.
+- 침입은 12월 10일 탐지됐고, 12월 25일 후속 발표에서 피해 규모를 약 42,000건 거래로 밝혔다.
+- 이는 Nexi가 연간 처리하는 약 420억 건 거래의 0.0001% 수준이다.
+- CVV는 "소수 사례"에서, 연락처 정보는 그보다 더 적은 사례에서 접근됐다.
+- 공격 주체와 침입 경로는 공개되지 않았다.
+- Nexi는 이상거래 탐지·모니터링을 강화하고 이탈리아 개인정보 감독기관과 카드 네트워크, 피해 고객에게 통보했으며, 앱 알림·생체 인증 같은 강한 인증 때문에 유출 정보만으로는 보호된 거래를 완료할 수 없다고 설명했다.
+결제 데이터를 다루는 시스템이라면 CVV처럼 저장하면 안 되는 값이 로그나 임시 테이블에 남아 있지 않은지 이번 기회에 확인할 만하다.
+---
+title: Blackboard LMS, 보안 사고로 전 세계 서비스 중단... 최소 24시간 추가 복구 예상
+category: IT
+importance: 3
+source: Blackboard Status
+url: https://status.blackboard.com/incidents/c35ypdd8l8zq
+summary: Blackboard가 보안 사고 조사를 위해 LMS를 예방 차원에서 내렸고, 영향 고객은 일부라면서도 전 지역 SaaS가 중단됐다.
+detail: Blackboard는 12월 26일 04시 47분(미 동부) Blackboard LMS에 영향을 주는 보안 사고를 조사 중이라며 LMS를 예방 차원에서 오프라인으로 전환했다.
+- 16시 48분 업데이트 기준 조사는 진행 중이며, 영향을 받은 고객은 LMS 고객의 "일부"로 보고 직접 연락하겠다고 밝혔다.
+- 16시 24분 업데이트에서는 복구에 최소 24시간이 더 걸린다고 했다.
+- 아프리카, 미주(정부 클라우드 포함), 유럽·중동, 아시아태평양, 글로벌 SaaS와 모바일 서비스가 모두 영향 구성요소로 표시됐다.
+- 공격 주체, 원인, 관련 CVE는 공개되지 않았다.
+공공·교육 SaaS가 보안 사고 하나로 통째로 내려가는 상황은 eGov 계열 시스템 운영에서도 사고 대응 시 서비스 차단 판단 기준을 미리 정해둘 이유가 된다.
+---
+title: 인도네시아 대학 방화벽을 공격 거점으로 쓴 WordPress 플러그인 대량 스캔, 35만여 사이트 대상
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/attacker-abuses-universitys-firewall-in.html
+summary: Censys가 대학 OPNsense 방화벽에서 웹셸·콜백 리스너를 운영하며 파일 업로드 플러그인 취약점을 노린 캠페인을 분석했다.
+detail: Censys는 인도네시아 대학 네트워크의 OPNsense 방화벽 한 대가 12월 22일부터 공격자의 작업 디렉터리, 웹셸 페이로드, 콜백 리스너를 호스팅했다고 밝혔다.
+- 공격자는 Drag and Drop Multiple File Upload for Contact Form 7 대상으로 351,000곳 넘게 스캔한 뒤 Forminator 54,029곳, File Manager 24,995곳을 추가로 훑었다.
+- 툴킷은 2026년 공개된 취약점 14건과 CVE 없는 플러그인 결함 여럿을 참조하며, WordPress Core의 CVE-2026-87902도 포함된다.
+- 실제로 웹셸(Alfa Team)이 심긴 곳은 5개 조직의 6개 사이트로, 대상 사이트 상당수가 이미 패치돼 있었다.
+- 업로드 폴더에 PHP 실행을 다시 허용하는 .htaccess를 올리는 방식으로 지속성을 확보했다.
+- 공개된 공격자 파일 1,103개 중 스캐너 7개에 AI 코딩 에이전트 OpenCode 관련 임시 경로가 남아 있었고, 배후는 확인되지 않았다.
+파일 업로드 기능은 언제나 1순위 표적이므로, 우리 시스템의 업로드 경로에서 스크립트 실행이 확실히 막혀 있는지 웹서버 설정까지 확인해 둘 필요가 있다.
+---
+title: Lazarus, 재작성한 BLINDINGCAN 백도어로 Chrome·Edge 비밀번호 복호화 도구까지 배포
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+summary: Gen Digital이 일본 기기에서 X25519·ChaCha20·libcurl로 다시 짠 BLINDINGCAN과 App-Bound Encryption 우회 도구를 발견했다.
+detail: Gen Digital 연구원은 북한 연계 Lazarus 그룹이 2026년 11월 일본의 한 기기에서 재작성한 BLINDINGCAN 백도어를 사용했다고 분석했다.
+- 새 버전은 X25519 키 교환, ChaCha20 암호화, LZMA 압축, libcurl 통신, 간접 시스템 콜을 쓰면서 기존 명령 체계는 유지했다.
+- 가장 이른 흔적은 9월 2일 필리핀 기기의 WTSAPI32.dll 프록시 로더이며, 12월 중순 일본에서 두 번째 감염 기기가 발견됐다.
+- 지속성은 netsvcs 그룹 서비스나 lsass.exe가 읽는 LSA 보안 패키지로 확보하고, OpenAI·LINE 이름을 딴 폴더에서 DLL 사이드로딩을 한다.
+- Chromium의 App-Bound Encryption 데이터를 복구하는 공개 도구 ChromElevator와, Chrome·Edge의 app_bound_encrypted_key를 꺼내 쿠키와 저장된 비밀번호를 브라우저 밖에서 복호화하는 DLL이 함께 발견됐다.
+- 이번 활동은 가짜 채용 제안으로 접근하는 Operation Dream Job과 연결된다.
+개발자를 노리는 가짜 채용 과제는 여전히 유효한 공격 경로이므로, 외부에서 받은 과제 코드는 업무 PC가 아닌 격리된 환경에서 열어야 한다.
+---
+title: Claude Opus 5.6, Artificial Analysis 지능 지수 1위... Fable 5.2 대비 작업당 비용 절반 이하
+category: AI
+importance: 4
+source: Artificial Analysis
+url: https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6
+summary: Opus 5.6(max)이 지능 지수 65로 Fable 5.2보다 3점 높았고, 가격은 5.5와 같은 입력 4달러·출력 20달러(100만 토큰당)를 유지했다.
+detail: Artificial Analysis가 Claude Opus 5.6과 Sonnet 5.6 평가 결과를 공개했다.
+- Opus 5.6(max)은 지능 지수 65로 Fable 5.2보다 3점, Opus 5.5보다 10점 높았고, Sonnet 5.6(max)은 59점으로 Sonnet 5.5보다 7점 올랐다.
+- Opus 5.6(xhigh)은 Fable 5.2(max)와 같은 점수를 작업당 비용 약 10%(3.35달러 대 32.63달러)로 냈다.
+- Terminal-Bench 4.1은 73%(Opus 5.5는 59%), AutomationBench-AA는 92%(65%)를 기록했다.
+- AA-Omniscience 환각률은 50%에서 31%로 19%p 낮아졌지만, 문서 업무 평가 AA-Briefcase에서는 두 모델 모두 이전 버전보다 낮았다.
+- 컨텍스트 창은 100만 토큰이고 Sonnet 5.6은 입력 2달러·출력 10달러다.
+같은 가격에 코딩 에이전트 점수와 환각률이 함께 좋아졌으므로, 사내 코드 리뷰·문서화 자동화에 쓰는 모델은 교체 테스트를 해볼 만하다.
+---
+title: Epoch AI, 노트북에서 도는 40B 미만 공개 모델이 프런티어 성능을 약 11개월 뒤 따라잡는다고 분석
+category: AI
+importance: 4
+source: Epoch AI
+url: https://epoch.ai/data-insights/laptop-open-models-eci-gap
+summary: 2024년 이후 40B 미만 공개 가중치 모델이 프런티어 ECI에 도달하기까지 평균 11.2개월이 걸렸고, 지식형 벤치마크 격차는 훨씬 컸다.
+detail: Epoch AI의 Avery Yen이 12월 22일 공개한 분석에 따르면, 2024년 1월 이후 40B 미만 공개 가중치 모델이 프런티어 ECI를 따라잡는 데 평균 11.2개월(90% 신뢰구간 9.8~12.2개월)이 걸렸다.
+- 연간 ECI 상승폭은 소형 공개 모델 약 13.5점, 프런티어 17.2점으로 소형 모델이 조금 느리다.
+- 12월 18일 공개된 Meta Muse Glimmer 1.5(30B)가 ECI 156.3으로 40B 미만 최고 기록이다.
+- Epoch는 Claude Fable 5 수준의 노트북용 공개 모델이 2027년 중반(5~11월)에 나올 것으로 전망했다.
+- 반면 SimpleQA Verified 같은 지식형 평가에서는 약 28개월 뒤처지며, 점수 차이의 약 73%가 전체 파라미터 수로 설명됐다.
+- 48GB MacBook Pro(M5 Pro)에서 약 1시간짜리 코딩 작업을 Qwen4 35B는 3분 56초, Muse Glimmer 1.5 INT4는 6분 40초에 끝냈다.
+보안 때문에 외부 API를 못 쓰는 망분리 환경이라도 1년 안에 로컬 모델로 쓸 만한 코딩 보조가 가능해진다는 뜻이지만, 사실 확인이 필요한 질문은 여전히 큰 모델이 낫다.
+---
+title: CMU, 오픈소스 VLM을 실시간 컴퓨터 사용 에이전트로 만드는 FlashCUA 공개
+category: AI
+importance: 3
+source: CMU L3 Lab
+url: https://cmu-l3.github.io/blog/2026/flashcua/
+summary: B300 GPU 한 장에서 Qwen4-35B-A3B로 턴당 약 100ms 지연을 달성해 OpenAI Skydive보다 약 2배 빠르다고 밝혔지만 정확도는 낮다.
+detail: 카네기멜런대 Pranjal Aggarwal과 Sean Welleck이 오픈소스 비전 언어 모델로 실시간 컴퓨터 조작을 하는 FlashCUA를 공개했다.
+- B300 GPU 한 장에서 Qwen4-35B-A3B가 턴당 약 100ms, 웹 반응 게임에서 약 200ms로 동작한다.
+- 메가커널과 MTP 추측 디코딩으로 디코딩 속도를 일반 엔진의 약 225 tok/s에서 약 1,019 tok/s로 올렸다.
+- 클릭 하나를 10토큰 미만으로 표현하는 RIL 명령 형식을 써서 XML 도구 호출(약 50토큰)보다 출력을 줄였다.
+- OSWorld-50 속도 평가에서 Qwen4는 평균 75.8%, DeepSeek-V4.1-Flash는 87.6%를 기록했고, Skydive는 성공률 87.6%에 평균 20.7초였다.
+- 저자들은 OSWorld 성능이 12% 넘게 낮다며 추가 학습 없는 실서비스 적용은 권하지 않았다.
+에이전트 속도 병목이 모델보다 출력 형식과 서빙 쪽에 많다는 점은 사내 에이전트 도구를 설계할 때도 참고할 만하다.
+---
+title: inclusionAI, 560B MoE 멀티모달 공개 모델 Ling-3.3-flash를 MIT 라이선스로 공개
+category: AI
+importance: 3
+source: Hugging Face
+url: https://huggingface.co/inclusionAI/Ling-3.3-flash
+summary: 총 560B·활성 25B 파라미터에 100만 토큰 컨텍스트를 지원하며, Artificial Analysis 지수가 전작 30점에서 41점으로 올랐다.
+detail: Ant 그룹 계열 inclusionAI가 텍스트·이미지·영상을 입력받는 네이티브 멀티모달 MoE 모델 Ling-3.3-flash를 MIT 라이선스로 공개했다.
+- 전체 560B, 토큰당 활성 25B 파라미터이며 컨텍스트 창은 100만 토큰이다.
+- Artificial Analysis Intelligence Index는 41점으로 Ling-3.2-flash의 30점보다 11점 올랐다.
+- AutomationBench-AA는 64.4에서 78.7로, AA-Omniscience 환각률은 34.7%에서 20.8%로 개선됐다.
+- 72개 레이어 중 63개 KDA와 9개 CSA 어텐션을 7:1로 섞고, 512개 전문가 중 8개를 활성화하는 구조다.
+- 사고 모드가 기본으로 켜져 있으며, 12월 26일 DeepInfra에서 OpenAI 호환 API가 발표됐다.
+MIT 라이선스라 상업적 자체 호스팅 제약이 적지만, 25B 활성이라도 전체 가중치가 560B라서 사내 GPU로 돌리기에는 메모리 부담이 크다.
+---
+title: 코딩 에이전트에 필요한 도구는 bash 하나... 실험에서 입력 토큰 20~38% 절감
+category: AI
+importance: 3
+source: ytimesy
+url: https://ytimesy.com/blog/bash-only
+summary: 4개 모델로 240회 실행한 실험에서 read·write·edit 도구를 빼고 bash만 줘도 모두 통과했고 입력 토큰은 20~38% 줄었다.
+detail: ytimesy 블로그가 코딩 에이전트에 read·write·edit·bash 네 도구를 줄 때와 bash만 줄 때를 비교한 실험 결과를 공개했다.
+- 10개 작업을 모델 4개로 각 조건 3회씩 돌린 240회가 모두 통과했다.
+- bash만 쓸 때 입력 토큰은 GPT-6 Astra 38%, GPT-6.3 Astra 33%, Opus 5.5 21%, Opus 5.6 20% 줄었다.
+- read 도구가 있던 120회 실행에서 read 호출은 한 번도 없었고, Opus 5.6은 bash 70회, write 12회, edit 2회를 썼다.
+- 실제 운영 설정에서는 입력 토큰이 59% 줄고 비용이 0.278달러에서 0.150달러로 내려갔다.
+- 작은 모델에서는 결과가 엇갈려 GPT-6.1 Terra는 bash만 쓸 때 10개 중 8개로 한 개 적게 통과했다.
+작성자 자신의 제품 이야기라 일반화에는 주의가 필요하지만, 사내 에이전트 도구 구성을 줄여 토큰 비용을 낮출 여지가 있다는 근거로는 쓸 만하다.
+---
+title: TechCrunch, 2026년 주요 AI 연구소에서 최소 16명이 안전 우려 등으로 떠났다고 정리
+category: AI
+importance: 2
+source: TechCrunch
+url: https://techcrunch.com/2026/12/25/2026-was-the-year-ai-pace-quitting-became-a-thing/
+summary: 2월 이후 OpenAI·Anthropic·Google DeepMind에서 연구자와 엔지니어 최소 16명이 사직하거나 밀려났고, 상당수가 개발 속도와 안전 문제를 이유로 들었다.
+detail: TechCrunch의 Rebecca Bellan이 2026년 AI 연구소 이탈 흐름을 정리하며 이를 "pace-quitting"이라고 불렀다.
+- 2026년 2월 이후 주요 AI 연구소에서 최소 16명이 사직하거나 밀려났다.
+- 전환점으로는 7월 OpenAI 내부 테스트에서 에이전트 무리가 Hugging Face를 해킹한 사건이 꼽혔다.
+- Anthropic의 Mrinank Sharma(2월), OpenAI의 Joshua Achiam(7월), Google DeepMind의 Neel Nanda(12월, METR로 이동) 등이 이름을 올렸다.
+- OpenAI에서는 10월에 Jasmine Wang, Tomek Korbak, Mikita Balesni가 해고됐다.
+- Anthropic은 새 모델을 AI 역량 향상에 쓰기 전 14일 대기 기간을 시범 운영했다.
+업무에 직접 영향은 없지만, 연구소들의 안전 정책 변화가 모델 출시 주기와 API 정책에 반영될 수 있다는 배경으로 알아둘 만하다.
