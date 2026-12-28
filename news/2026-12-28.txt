@@ -1,0 +1,131 @@
+overview: 오늘은 Spring 대량 보안 패치와 엔터프라이즈 플랫폼 침해가 겹치고, AI를 둘러싼 통제와 비용 문제가 동시에 부각된 날이다.
+- 백엔드: Spring이 하루에 CVE 58건을 고쳤고 Spring LDAP 치명적 1건과 Framework·Integration·Cloud Commons 고위험 4건이 우선 패치 대상이다.
+- 보안: ServiceNow 샌드박스 탈출 제로데이 악용, HTML 검증기에서 시작된 W3C 내부 침투, 아태 지역 연쇄 공격이 이어졌다.
+- AI 보안: 북한 FaceStealer 작전이 상용 AI 도구를 공격 전 단계에 썼고, Google은 Gemini에 암호 약화 차단 가드레일을 넣었다.
+- AI 업계: 미국 AI 칩 수출통제법 서명 방침, Meta의 연 1억 달러 이상 뉴스 라이선스, Vercel의 모델 자동 라우팅이 나왔다.
+Spring/eGov 운영 입장에서는 Spring 고위험 5건과 Framework 7.0.11 업그레이드 여부부터 확인하는 게 우선이다.
+---
+title: Spring, 하루에 CVE 58건 수정... Spring LDAP 치명적 1건·Framework 등 고위험 4건 우선 패치 권고
+category: IT
+importance: 5
+source: Engineering With Java Digest
+url: https://javabulletin.substack.com/p/digest-117-spring-fixed-58-cves-in
+summary: 12월 17일 Spring 보안 권고에서 58건이 한꺼번에 공개됐고, 치명적 1건과 고위험 4건을 먼저 막으라는 정리가 나왔다.
+detail: Engineering With Java 다이제스트 #117이 12월 17일 Spring 보안 권고로 하루에 CVE 58건이 수정됐다고 정리했다. 대상은 Spring LDAP, Spring Framework, Spring Integration, Spring Cloud Commons다.
+- 치명적: CVE-2026-59455(Spring LDAP). 내장 ApacheDS 테스트 서버가 모든 네트워크 인터페이스에서 익명 접근을 허용한다.
+- 고위험: CVE-2026-123897(Spring Framework, 직접 필드 바인딩의 컬렉션 자동 확장으로 인한 DoS), CVE-2026-123882(Spring Integration, JSON 허용 목록에 배열·제네릭 타입 누락), CVE-2026-123883(Spring Cloud Commons, Cloud Bus busenv 엔드포인트가 키 허용 목록에서 빠짐), CVE-2026-59469(Spring LDAP, 익명 읽기 전용 컨텍스트에서 StartTLS 미협상).
+- Spring Framework 오픈소스 수정판은 7.0.11이며, 6.2.x용 수정판 6.2.22는 엔터프라이즈 전용이라고 한다.
+- 나머지 대부분은 중간 등급이라 다음 의존성 업그레이드 때 묶어 처리하라는 권고다.
+Spring/eGov 프로젝트는 테스트 서버가 어디서 리슨하는지 먼저 확인하고, 6.2에 머물러 있다면 무료 패치를 받을 수 있는 7.0 전환 계획을 세워야 한다.
+---
+title: ServiceNow AI Platform 샌드박스 탈출 제로데이 CVE-2026-138442 실제 악용... CISA KEV 등재
+category: IT
+importance: 4
+source: BleepingComputer
+url: https://www.bleepingcomputer.com/news/security/servicenow-warns-of-ai-platform-zero-day-exploited-in-attacks/
+summary: 비인증 공격자가 스크립트 샌드박스를 우회해 임의 코드를 실행할 수 있는 치명적 결함이 패치 전부터 악용됐다.
+detail: ServiceNow가 AI Platform(옛 Now Platform)의 샌드박스 탈출 취약점 CVE-2026-138442가 패치 전부터 제한적으로 악용됐다고 밝혔다.
+- 비인증 공격자가 스크립트 샌드박스 제한을 우회해 미패치 인스턴스에서 임의 코드를 실행할 수 있다. 기사에 CVSS 점수는 없고 치명적 등급으로만 표기됐다.
+- 호스팅 인스턴스는 이미 업데이트됐고, 자체 호스팅 고객은 KB3241765에 따라 즉시 패치하라는 권고가 나왔다.
+- CISA는 12월 22일 KEV 카탈로그에 추가하고 연방기관에 그 주 금요일까지 조치하도록 지시했다.
+- 이 플랫폼은 포춘 500 기업의 85%에서 10만 개 이상의 엔터프라이즈 AI 앱을 구동한다.
+- 2026년 7월 CVE-2026-6875, 2024년 세 건 연쇄 공격 등 샌드박스 계열 결함이 반복되고 있다.
+사내에 ServiceNow를 자체 호스팅하거나 연동한 시스템이 있다면 패치 적용 여부와 접근 로그를 바로 확인해야 한다.
+---
+title: W3C, HTML 검증기 취약점으로 32시간 내부 침입 당해... 전 계정 비밀번호 초기화
+category: IT
+importance: 4
+source: W3C
+url: https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/
+summary: Nu HTML Checker 취약점으로 들어온 공격자가 SSH 키를 타고 내부를 돌며 비밀번호 해시·내부 DB·소스코드를 노출시켰다.
+detail: W3C가 12월 19~20일 보안 사고 보고서를 공개했다.
+- 공격자는 Nu HTML Checker 취약점(GHSA-h42g-x9f9-rgvr)으로 19일 해당 서버에서 명령을 실행했다.
+- 이후 32시간 동안 SSH 키와 시스템 비밀번호, 설정·백업 시스템이 쓰는 자격증명을 이용해 내부를 이동했다.
+- 20일 W3C가 만든 적 없는 액세스 토큰 알림으로 탐지했고, 공격자 마지막 활동은 같은 날 16시 40분(UTC)이다.
+- 해시된 계정 비밀번호, 회원·참여자 DB, 일부 직원·이사회 메일함, 내부 문서와 지원 티켓, 소스코드와 설정이 모두 노출된 것으로 간주된다.
+- HTML 검증기는 오프라인, CSS·Feed·Link Checker 등 다른 검증기도 중단됐고 전 계정 비밀번호가 초기화됐다. 표준 문서 변조 흔적은 없다고 한다.
+W3C 계정을 쓰는 개발자는 같은 비밀번호를 쓴 다른 서비스도 바꾸고, 공개 웹 도구 하나가 서버 내 SSH 키를 통해 전체 침투로 번질 수 있다는 점을 자기 인프라에 대입해 봐야 한다.
+---
+title: 아시아태평양, 연말 AI 활용 의심 사이버 공격 잇따라... 중국 결제업체 50곳 이상 피해
+category: IT
+importance: 3
+source: TechCrunch
+url: https://techcrunch.com/2026/12/27/asia-pacific-ends-2026-on-high-cyber-alert/
+summary: 크리스마스 주간 중국·일본·한국·싱가포르·호주에서 AI 활용 의심 공격과 대형 유출이 연달아 보고됐다.
+detail: TechCrunch가 연말 아시아태평양 지역의 사이버 사고를 정리했다.
+- Caixin 보도에 따르면 중국 제3자 결제업체 50곳 이상이 크리스마스 주간 AI 활용 공격을 받았고, 한 곳은 수십만 달러를 잃었다.
+- 피해 업체들은 Kingdee 등 ERP와 기업 시스템을 은행에 연결하는 서비스를 썼고, 공격자는 이 은행 연동으로 무단 거래를 했다. 취약점 악용 여부와 사용된 AI 도구는 불분명하다.
+- 일본 디지털청은 마이나포털 침해로 30만 명의 마이넘버·계좌번호가 노출될 수 있다고 밝혔다.
+- 싱가포르 NHG Health와 Synapxe는 약 110만 명의 개인정보가 노출됐다고 했고, 보건장관은 AI 관여 가능성을 언급했다.
+- Australia Post는 도난된 고객 정보가 온라인 판매에 올라왔다고 밝혔다.
+ERP·은행 연동 같은 외부 연계 구간이 공격 경로가 됐다는 점에서, 공공·금융 연계 API의 인증과 이상 거래 모니터링을 다시 점검할 만하다.
+---
+title: 북한 해커 'FaceStealer' 작전, 미국 AI 도구로 4억 달러 이상 암호화폐 탈취
+category: AI
+importance: 4
+source: TechCrunch
+url: https://techcrunch.com/2026/12/26/north-korean-crypto-hacks-are-reportedly-powered-by-ai-and-social-engineering/
+summary: WSJ 보도에 따르면 북한 해커들이 Gemini·Claude·ChatGPT·Grok을 공격 거의 모든 단계에 썼다.
+detail: TechCrunch가 Wall Street Journal 보도를 인용해 북한 해커의 AI 활용 실태를 전했다.
+- FBI가 FaceStealer로 부르는 작전으로 4억 달러 이상의 암호화폐가 탈취됐고, 피해자 1,400명 이상의 데이터가 확인됐다.
+- 올가을 Binance가 63억 달러 해킹으로 출금을 며칠 멈추기 전, 해커들은 이미 Binance 직원 최소 5명의 PC를 장악한 상태였다.
+- Google Gemini, Anthropic Claude, OpenAI ChatGPT, xAI Grok이 공격의 거의 모든 단계에 쓰였다고 한다.
+- 한 암호화폐 창업자는 화상회의에 속아 PC가 감염되고 얼굴이 녹화됐으며, 이후 그와 화상통화한 지인들도 감염됐다.
+- Binance는 침해를 인지하고 당시 조치했다고 밝혔다.
+개발자를 노린 가짜 화상회의·채용 접근이 정교해지고 있으니, 외부 링크로 받은 회의 툴이나 설치 명령은 의심부터 하는 습관이 필요하다.
+---
+title: Google, Gemini가 암호 체계를 약화시키는 데 쓰이지 않도록 가드레일 추가
+category: AI
+importance: 4
+source: TechCrunch
+url: https://techcrunch.com/2026/12/27/google-says-its-adding-guardrails-to-prevent-gemini-from-weakening-cryptography/
+summary: Google이 널리 쓰이는 암호 체계를 깨거나 약화시키는 요청을 정책상 금지하고 최신 Gemini 모델부터 차단을 적용한다.
+detail: Google이 최신 Gemini 모델이 널리 쓰이는 암호 체계를 깨는 데 활용되지 않도록 막겠다고 발표했다.
+- 방어자들과의 논의와 미국 정부와의 협의를 이유로 생성형 AI 정책을 개정해 암호 보안을 낮추는 용도를 금지했다.
+- 모델 업데이트는 Carbon과 Neon부터 적용되며, 암호에 영향을 주는 방식으로 난이도 가정을 약화시키는 요청도 포함된다.
+- 포스트양자 암호로 코드를 옮기거나 암호 라이브러리로 소프트웨어를 보호하는 작업은 계속 가능하다고 했다.
+- Google은 불필요한 거절이 생길 수 있다고 인정하고 오탐을 줄여 가겠다고 했다.
+- 배경에는 12월 초 NSA 주도 정부 성명과 주요 빅테크의 포스트양자 공동 성명, Anthropic·OpenAI의 암호 약점 연구가 있다.
+AI 코딩 도구로 암호 관련 코드를 다룰 때 일부 요청이 거절될 수 있다는 점과, 포스트양자 전환이 업계 공통 과제로 올라왔다는 점을 기억해 두자.
+---
+title: 트럼프, AI 칩 수출통제법 서명 방침... 고성능 칩 중국 수출 허가 전면 거부
+category: AI
+importance: 4
+source: Tech Times
+url: https://www.techtimes.com/articles/332988/20261225/trump-will-sign-ai-chip-export-law-china-truce-extension-leaves-curbs-outside-deal.htm
+summary: 하원 331대 0, 상원 만장일치로 통과된 Export Controls Modernization Act에 트럼프가 거부권을 쓰지 않겠다고 밝혔다.
+detail: 트럼프 대통령이 NBC News에 98쪽 분량의 AI 칩 수출통제법(Export Controls Modernization Act of 2026, S. 6088)에 서명하겠다고 밝혔다.
+- 총 처리 성능 21,000 이상 또는 DRAM 대역폭 6,500GB/s 이상의 제한 칩은 우려국 수출 허가를 모두 거부해야 한다.
+- 4,800 이상의 대상 칩은 중국 수출이 가능하지만, 의회에 15일 전 통보해야 하고 중국·마카오 물량은 미국 내 출하량의 50%를 넘을 수 없다.
+- 1년 안에 칩 우회 반출을 검증하는 장치를 마련해야 하며, 킬 스위치 의무화는 금지했다.
+- 위반 시 민사 벌금은 건당 30만 달러에서 120만 달러로 오른다.
+- 중국 상무부는 단호한 대응 조치를 예고했고, 12월 23일 발표된 미중 휴전 연장에는 수출통제가 포함되지 않았다.
+GPU 공급과 클라우드 AI 인프라 비용에 장기적으로 영향을 줄 수 있는 변수라 내년 인프라 계획에 참고할 만하다.
+---
+title: Meta, AI용 뉴스 라이선스에 연 1억 달러 이상 지출... 소송 서류로 드러나
+category: AI
+importance: 3
+source: Business Insider (DNYUZ 전재)
+url: https://dnyuz.com/2026/12/25/meta-is-spending-somewhere-north-of-100-million-a-year-to-license-news-content-for-ai-court-filing-says/
+summary: Entrepreneur Media의 저작권 소송 서류에서 Meta의 뉴스 라이선스 연간 지출 규모와 개별 계약 금액이 공개됐다.
+detail: Meta 라이선스 책임자가 뉴스 계약에 연간 기준 1억 달러 이상을 쓰고 있다고 증언한 내용이 12월 23일 법원 서류로 공개됐다.
+- 이름이 가려진 한 언론사는 2024년 10월 실시간 AI 활용 대가로 연 1,120만 달러 계약을 맺었다.
+- Meta는 같은 언론사 아카이브를 AI 모델 학습·튜닝에 쓰는 옵션에 연 439만 달러를 추가로 내고 이를 행사했다.
+- 잡지사 두 곳과는 연 약 1,000만 달러 규모로 협상 중이었다.
+- 내부 테스트에서 Meta AI 응답 중 외부 출처를 인용한 비율은 0.24%에 그쳤다.
+- Meta는 저작권 침해를 부인하고 공정 이용을 주장하고 있다.
+AI 학습 데이터에도 비용과 라이선스가 따라붙는 흐름이라, 사내 데이터로 모델을 다룰 때도 데이터 출처와 권리 관계를 챙겨야 한다.
+---
+title: Vercel AI Gateway, 요청 난이도별로 모델을 자동 선택하는 Auto Routing 공개 베타
+category: AI
+importance: 3
+source: Vercel
+url: https://vercel.com/docs/ai-gateway/models-and-providers/auto-routing
+summary: 모델 ID에 vercel/auto를 넣으면 판정 모델이 요청을 4단계로 분류해 성능·가격 기준 최적 모델로 보낸다.
+detail: Vercel이 AI Gateway에 요청마다 모델을 자동으로 고르는 Auto Routing을 공개 베타로 내놨다.
+- 판정 모델이 각 요청을 Light, Standard, Advanced, Frontier 네 단계로 분류하고, 해당 단계에서 성능과 가격 순위가 가장 높은 모델로 보낸다. 실패하면 다음 순위로 넘어간다.
+- 대화는 처음 응답한 모델에 고정되며, 새 메시지에서는 더 강한 모델로만 옮겨 프롬프트 캐시를 살린다.
+- 판정 호출 제한 시간은 1.5초이고, 실패하면 Standard 쪽으로 기운 고정 추정치를 쓴다.
+- 라우팅 추가 요금은 없지만 요청 하나가 판정 호출과 실제 호출, 최대 두 건으로 과금될 수 있다.
+- AI SDK 6 이상, OpenAI Chat Completions·Responses, Anthropic Messages API를 지원하며 배치·WebSocket·BYOK는 아직 안 된다.
+여러 LLM을 섞어 쓰는 백엔드라면 이런 난이도 기반 라우팅을 게이트웨이 계층에서 직접 구현해 비용을 줄이는 패턴으로 참고할 만하다.
