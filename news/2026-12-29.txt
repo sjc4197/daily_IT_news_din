@@ -1,0 +1,159 @@
+overview: 연말 주말 사이 메시지 브로커·모니터링 도구·패키지 생태계 전반에서 취약점과 공급망 공격이 쏟아졌고, AI 쪽은 에이전트 인프라 보안과 신뢰 문제가 화두였다.
+- 보안: ActiveMQ Classic 비인증 RCE(CVE-2026-149118)가 필독이며, Cacti 인증 우회·Vim 명령 실행·HaloPSA Halo2Shell까지 운영 도구 취약점이 줄을 이었다.
+- 공급망: PyPI adalflow 백도어와 npm CryRaster 분할 패키지 공격으로 의존성 관리의 허점이 다시 드러났다.
+- AI 인프라: LiteLLM 마스터 키 탈취와 Mistral Vibe 샌드박스 침해로 LLM 게이트웨이와 코딩 에이전트가 새 공격 표적이 됐다.
+- AI 업계: Claude Desktop의 Umber Finch 기기 점검 모듈 논란, 초경량 TTS 공개, 연구소와 스타트업의 경쟁 전략 정리가 나왔다.
+Spring 시스템에서 ActiveMQ를 쓴다면 5.19.13 또는 6.4.1 업그레이드와 WS/WSS 커넥터 점검을 오늘 가장 먼저 처리해야 한다.
+---
+title: Apache ActiveMQ Classic 치명적 취약점 CVE-2026-149118, WebSocket 커넥터 켜진 브로커에서 인증 없이 RCE
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html
+summary: WS/WSS 커넥터가 열린 ActiveMQ Classic 브로커는 비밀번호·접근 규칙과 무관하게 원격 코드 실행이 가능해 5.19.13·6.4.1로 즉시 올려야 한다.
+detail: Apache가 ActiveMQ Classic의 치명적 취약점 CVE-2026-149118을 공개했다. CVE 레코드에는 아직 CVSS 점수가 없다.
+- 영향 범위는 5.14.0~5.19.12, 6.0.0~6.4.0이며 5.19.13과 6.4.1에서 수정됐다.
+- 조작된 연결 요청을 보내면 브로커가 접속자 인증 전에 공격자가 지정한 설정을 불러와, 브로커 프로세스 권한으로 코드가 실행된다.
+- WS 또는 WSS 커넥터가 활성화돼 있고 외부에서 닿을 수 있어야 공격이 성립한다.
+- 공식 우회책은 없고, 쓰지 않는 WS/WSS 커넥터를 끄거나 접근 가능한 클라이언트를 제한하라는 것이 권고다.
+- 아직 실제 공격 보고나 CISA KEV 등재는 없지만, 같은 주말 ActiveMQ Classic CVE 17건과 Airflow 프로바이더 권고 11건이 함께 나왔다.
+Spring 기반 시스템에서 ActiveMQ를 메시지 브로커로 쓰고 있다면 버전과 커넥터 설정(activemq.xml의 ws/wss transportConnector)부터 확인해야 한다.
+---
+title: Cacti 1.2.0~1.2.31, 일부 nginx 설정에서 로그인 없이 관리자 계정 생성 가능... 패치 버전 없음
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/critical-cacti-flaw-lets-attackers.html
+summary: nginx가 파일 존재 여부를 확인하지 않고 PHP-FPM에 넘기는 환경에서 Cacti 인증을 우회하는 PoC가 공개됐고 아직 수정 릴리스가 없다.
+detail: 네트워크 모니터링 도구 Cacti에서 비인증 관리자 계정 생성 취약점이 공개됐다. CVE 없이 GHSA-qpc4-4j9q-wc9g로 추적되며 점수는 9.8(취약 설정을 추가 조건으로 보면 8.1)이다.
+- 원인은 /cacti/user_admin.php/logout.php/ 같은 요청에서 실제로는 user_admin.php가 실행되는데 Cacti 로그인 검사는 logout.php로 인식하는 경로 해석 차이다.
+- 최신 버전 1.2.31(6월 15일 출시)도 취약하며 수정 릴리스는 아직 없고, 공개 PoC가 있다.
+- nginx의 파일 존재 확인, php.ini의 cgi.fix_pathinfo=0 설정, EPEL 1.2.30-2.el9 패키지에서는 차단됐다.
+- 우회 시 모니터링 장비의 SNMP 커뮤니티 문자열까지 노출되며, 이미 만들어진 계정은 패치 후에도 남는다.
+권고는 웹 UI 접근 제한, 모든 PHP location에 파일 존재 확인 추가, 사용자 계정 목록 점검이다.
+nginx+PHP-FPM 구성을 쓰는 사내 모니터링 서버가 있다면 같은 패턴의 경로 해석 문제가 없는지 함께 보는 게 좋다.
+---
+title: Vim CVE-2026-160591, modelinestrict 켜져 있어도 텍스트 파일만 열면 명령 실행... 9.2.1608에서 수정
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/vim-flaw-can-run-commands-when-users.html
+summary: 유닉스 계열 터미널 Vim에서 조작된 파일이나 tags 파일을 여는 것만으로 사용자 권한 명령이 실행될 수 있는 CVSS 8.5 취약점이 패치됐다.
+detail: Vim 프로젝트가 9.2.1608 이전 버전의 터미널 Vim에 영향을 주는 CVE-2026-160591(CVSS 8.5)을 공개했다. GUI Vim은 영향이 없다.
+- 기본값으로 켜진 modelinestrict가 있어도 modeline에서 터미널 키 코드를 설정할 수 있었던 것이 원인이다.
+- 시작 시 커서 위치 질의나 포커스 이벤트에 대한 터미널 응답으로도 트리거될 수 있다.
+- modeline을 꺼도 조작된 tags 파일을 통한 경로는 남아 있어, Debian 기본 vimrc 설정만으로는 막히지 않는다.
+- 같은 묶음 패치(마지막 9.2.1611)에 Ruby 파일, netrw, gf 명령 관련 Medium 취약점 5건도 포함됐다.
+- 수정 커밋에는 "Assisted-by: Claude" 줄이 들어 있다.
+운영 서버에 SSH로 붙어 vim으로 로그·설정 파일을 여는 일이 잦다면 서버 패키지 업데이트를 미루지 않는 게 좋다.
+---
+title: PyPI의 adalflow 9개 버전에 백도어... 제거해도 남는 .pth 지속성으로 AI 키·클라우드 자격 증명 탈취
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/nine-backdoored-adalflow-releases-on.html
+summary: 12월 24일 약 2시간 동안 배포된 adalflow 1.1.5~1.1.13이 import만으로 자격 증명을 훔치는 스틸러를 실행했다.
+detail: StepSecurity에 따르면 LLM 앱 프레임워크 adalflow의 1.1.5~1.1.13 버전이 12월 24일 두 시간여 사이 PyPI에 악성 버전으로 올라왔다. 마지막 정상 버전은 1.1.4다.
+- adalflow-runtime 7개 버전과 adalflow-common 1개 버전도 함께 오염됐다.
+- import adalflow 시점에 실행되며 AI API 키, 클라우드·SSH·Git·패키지 레지스트리·CI 자격 증명, 셸 기록, 브라우저 데이터, 암호화폐 지갑을 노린다.
+- site-packages에 zzzz_adlrt.pth 파일을 심어 패키지를 지워도 남고, 리눅스 root 환경에선 dbus-session-helper systemd 서비스와 2분 간격 cron, PAM 훅까지 설치한다.
+- C2는 Cloudflare Workers 서브도메인과 ddns.net 도메인을 쓰며, PyPI 프로젝트 설명을 예비 채널로 읽는다.
+권고는 12월 24일 이후 설치 이력 확인, 감염 호스트 격리, 1.1.4로 고정, 깨끗한 기기에서 모든 자격 증명 교체다.
+사내 Python 배치나 CI 이미지에서도 버전 고정과 해시 검증 없이 최신 패키지를 받는 구조라면 같은 위험에 노출된다.
+---
+title: npm 패키지 3개로 나눈 CryRaster 공격, SVG 로고 안에 64MB 윈도우 설치 파일 숨겨 RAT 유포
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/cryraster-hides-64-mb-windows-installer.html
+summary: 각각은 무해해 보이는 raster-svg·raster-decode·raster-run 패키지를 조합해 CryBound RAT을 설치하는 공급망 공격이 발견됐다.
+detail: SafeDep이 raster-svg, raster-decode, raster-run 세 npm 패키지로 구성된 CryRaster 캠페인을 공개했다. 세 패키지는 모두 npm에서 내려갔다.
+- raster-svg의 SVG 로고 메타데이터 블록에 암호화된 64MB 윈도우 설치 파일이 들어 있고, raster-decode가 하드코딩된 키로 이를 복호화한다.
+- raster-run은 npm staged publishing 상태로 대기 중이어서 공개 배포되지는 않았다.
+- 최종 페이로드인 CryBound Advanced RAT은 월 80달러부터 판매되는 서비스형 악성코드로 원격 명령 38개, 브라우저 11종과 지갑 8종 탈취, 화면·웹캠·마이크 캡처 기능을 갖췄다.
+- 게시 계정 lofy0001은 LofyGang과 연관된 것으로 추정되지만 확정되지 않았다.
+설치 파일을 실행했다면 호스트 전체를 감염으로 간주하고 브라우저 저장 비밀번호와 세션을 모두 교체해야 한다.
+패키지 하나만 보는 정적 검사로는 잡기 어려운 분할 공격이라, 프론트 빌드 의존성도 lock 파일 기준으로 관리하는 습관이 중요하다.
+---
+title: HaloPSA 비인증 공격 체인 Halo2Shell PoC 공개, Halo가 전 세계 호스팅 인스턴스를 모두 오프라인 전환
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/halo-takes-its-entire-hosted-psa.html
+summary: 로그인 없이 관리자 API 앱 생성부터 SYSTEM 권한 코드 실행까지 이어지는 PoC가 공개되자 Halo가 호스팅 서비스를 통째로 내렸다.
+detail: 연구자 Sean Bales가 12월 27일 GitHub에 HaloPSA 공격 체인 Halo2Shell을 공개했다. CVE는 아직 없다.
+- /api/tickets의 안전하지 않은 SQL 조회로 관리자 API 애플리케이션을 만든 뒤, wkhtmltoimage를 통해 파일 쓰기와 코드 실행으로 이어진다.
+- HaloPSA 2.250.112에서 데이터베이스 권한·첨부 저장 방식에 따라 SYSTEM 권한까지 도달했다.
+- Halo는 12월 27일 22:37 UTC에 영국·EU·캐나다·미국·APAC·남아공의 모든 호스팅 인스턴스를 내렸고, 두 번째 취약 엔드포인트도 발견됐다.
+- 자체 호스팅용 수정 버전은 없으며, WAF에서 /api/tickets와 /api/kbarticle/vote로의 POST를 막거나 인스턴스를 내리라고 권고했다.
+- Huntress는 아직 실제 악용을 관측하지 못했지만 패치가 기존 침투 흔적을 지우지는 않는다고 강조했다.
+업무용 SaaS가 PoC 공개 직후 전체 중단까지 가는 사례로, 외부 의존 서비스 장애 시 대응 절차를 점검해 볼 만하다.
+---
+title: React2Shell로 뚫린 서버에서 LiteLLM 마스터 키 탈취, 공격자가 예산 100만 달러짜리 가상 키 발급
+category: AI
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html
+summary: LLM 게이트웨이 LiteLLM이 공격 표적이 되면서 마스터 키 탈취와 SQL 인젝션·명령 주입 악용 사례가 잇따라 보고됐다.
+detail: Lupovis는 튀르키예 기업의 Next.js 프론트엔드가 React2Shell(CVE-2025-55182)로 뚫린 뒤, 쿠버네티스 환경에서 LiteLLM 마스터 키가 탈취됐다고 밝혔다.
+- 공격자는 이 키로 예산 100만 달러짜리 가상 키를 만들었고, 활동은 53단계 페이로드에 걸쳐 진행됐다.
+- 다른 사례에서는 이미 패치된 SQL 인젝션 CVE-2026-42208로 인터넷에 노출된 게이트웨이가 공격당했다.
+- 인증된 사용자 누구나 명령을 주입할 수 있는 CVE-2026-42271(CVSS 8.7)은 실제 악용 중인 것으로 전해졌다.
+- Broadcom은 10월 허니팟에서 SSRF, MCP 도구 엔드포인트 코드 주입, Authorization 헤더 SQL 인젝션을 시도한 캠페인을 관측했다.
+- 12월 21일 Shodan 기준 페이지 제목에 LiteLLM이 들어간 인터넷 노출 호스트는 7,795개다.
+사내에 LLM 게이트웨이를 올린다면 마스터 키를 쿠버네티스 Secret에 평문으로 두지 말고, 외부 노출과 예산 한도부터 점검해야 한다.
+---
+title: Mistral AI Vibe 샌드박스에 침입자 접근, 고객 코드·비밀 정보 노출 범위는 여전히 불확실
+category: AI
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/intruder-breached-mistral-ais-vibe.html
+summary: Mistral이 11월 초 일부 Vibe 샌드박스가 침해됐다고 고객에게 알렸지만 어떤 데이터가 복사됐는지는 확인할 수 없다고 밝혔다.
+detail: Mistral AI가 11월 초 신원 미상의 침입자가 일부 Vibe 샌드박스에 접근했다고 영향받은 고객에게 이메일로 통보했다.
+- 11월 3~4일 생성돼 공격 당시 활성 상태였던 샌드박스만 해당되며, 11월 4일 이후 공유된 데이터는 영향이 없다.
+- 샌드박스에는 작업에 따라 GitHub 소스 코드, 업로드 파일, 세션 내용과 기록이 있었을 수 있으나 Mistral은 실제로 무엇이 복사됐는지 확인할 수 없다고 했다.
+- 고객에게는 샌드박스에 저장한 자격 증명을 폐기·교체하고 계정 이상 활동을 점검하라고 권고했다.
+- 공식 보안 권고문은 아직 없고, 발견 시점·침투 방법·피해 고객 수도 공개되지 않았다.
+- GitHub Git 감사 이벤트는 7일만 보관돼 11월 기록은 이미 사라진 상태다.
+코딩 에이전트에 저장소 쓰기 권한 토큰을 맡길 때는 권한 범위를 최소화하고 브랜치 보호를 반드시 켜 두는 게 안전하다.
+---
+title: Claude Desktop에 숨은 기기 점검 모듈 Umber Finch 발견, Anthropic은 재판매 적발 테스트였다며 중단
+category: AI
+importance: 4
+source: Cybernews
+url: https://cybernews.com/security/anthropic-claude-desktop-umber-finch-tracking/
+summary: 하드웨어 식별자 등을 수집하는 Claude Desktop 모듈이 리버스 엔지니어링으로 드러나 개인정보 논란이 일자 Anthropic 측이 테스트를 껐다고 밝혔다.
+detail: 개발자 WildVariable이 Claude Desktop 안의 암호화된 바이너리 umber-finch.bin을 분석해 기기 점검 모듈의 존재를 공개했다.
+- 오프라인 윈도우 테스트에서 153개 시스템 질의로 136개 필드 보고서를 만들었으며, 실제 세션에서는 서버가 26개 점검을 요청한 것으로 나타났다.
+- 수집 항목에는 윈도우 사용자명, GUID, TPM 공개 키, CPU·GPU·메인보드 정보, 키보드·마우스 동작 횟수, 화면 잠금 상태 등이 포함됐다.
+- 원격 스위치로 제어되며 사용자가 끌 수 있는 설정은 없었다고 MakeUseOf가 전했다.
+- Anthropic의 Addy Osmani는 12월 27일 X에서 계정 농장과 접근권 재판매를 잡기 위한 테스트였고 대화 내용은 읽지 않았으며 테스트를 껐다고 밝혔다.
+- 관련 Hacker News 게시물은 1,500점을 넘겼고, Mac 버전에도 같은 모듈이 있다는 주장이 나왔다.
+사내 PC에 AI 데스크톱 클라이언트를 배포할 때 어떤 기기 정보가 외부로 나가는지 보안 정책 차원에서 확인할 필요가 있다.
+---
+title: TechCrunch, OpenAI가 내 로드맵을 출시할 때 AI 스타트업이 살아남는 5가지 교훈 정리
+category: AI
+importance: 2
+source: TechCrunch
+url: https://techcrunch.com/2026/12/28/when-openai-ships-your-roadmap-5-lessons-for-ai-founders-in-2027/
+summary: 대형 AI 연구소가 같은 기능을 내놓는 상황에서 실행 속도와 워크플로 통합이 해자보다 중요하다는 창업자·투자자 조언을 모았다.
+detail: TechCrunch가 10월 Disrupt 대담을 바탕으로 2027년 AI 창업자를 위한 교훈을 정리했다. 참석자는 Radical Ventures의 Rob Toews, Webflow CEO Linda Tong, Airbyte CEO Michel Tricot이다.
+- Cursor, Cognition, Factory 같은 코딩 스타트업은 연구소와의 경쟁 속에서도 성과를 냈고, 기사는 SpaceX가 8월 Cursor를 인수했다고 전했다.
+- Webflow는 Claude Code와 OpenAI Codex와 경쟁하는 대신 이를 제품에 통합하는 길을 택했다.
+- Tong은 산업 전문성, 워크플로 통합, 컴플라이언스·권한 관리, 높은 전환 비용을 일시적 우위로 꼽았다.
+- Toews는 어떤 해자보다 실행과 속도가 중요하며, 연구소의 인수·논문·개발자 행사·투자를 보면 다음 행보를 예측할 수 있다고 조언했다.
+- Tricot은 고객이 가장 먼저 묻는 것이 데이터가 LLM으로 넘어가느냐라고 말했다.
+사내 시스템에 AI 기능을 붙일 때도 범용 모델과 경쟁하기보다 도메인 데이터와 권한 관리에서 차별점을 찾는 게 현실적이다.
+---
+title: SemFence, 파라미터 20만 개의 초경량 영어 TTS 모델 Pingo English edge 공개 가중치로 출시
+category: AI
+importance: 2
+source: Hugging Face
+url: https://huggingface.co/semfence/pingo-en-edge
+summary: 가중치 약 150KiB 크기로 CPU 한 코어에서 실시간의 약 800배 속도를 낸다는 엣지용 영어 음성 합성 모델이 공개됐다.
+detail: SemFence가 12월 27일 엣지 기기용 영어 TTS 모델 Pingo English edge를 공개 가중치로 내놓았다.
+- 파라미터 수는 203,014개, 가중치 크기는 약 149.7KiB로 초소형이다.
+- 24kHz 모노 출력에 10ms 단위 스트리밍을 지원하고 여성(기본)·남성 음성 두 가지를 제공한다.
+- 데스크톱 CPU 한 코어에서 실시간 대비 약 800배 속도라고 회사가 자체 발표했다.
+- 가중치는 CC BY-NC 4.0, 코드는 PolyForm Noncommercial 1.0.0 라이선스로 상업적 사용에는 별도 라이선스가 필요하다.
+GPU 없이 서버 CPU만으로 음성 안내 기능을 붙일 수 있는 수준이지만, 상용 서비스라면 라이선스 조건부터 확인해야 한다.
