@@ -1,0 +1,170 @@
+overview: 오늘은 공급망과 클라우드 서비스 침해가 한꺼번에 터지고, AI 쪽은 모델 코드 탈취와 에이전트 인프라 경쟁이 동시에 진행된 날이다.
+- 공급망: Ansible Galaxy가 GitHub OAuth 토큰을 노린 악성 컬렉션에 뚫렸고, UI-TARS MCP 서버의 CVSS 10.0 취약점은 npm에 패치 없이 악용 중이다.
+- 클라우드 침해: Citrix CEM이 EOL 라이브러리 Apache Axis 1.4 취약점으로 뚫려 고객 자격 증명 전면 교체 권고가 나왔다.
+- 패치: PaperCut NG/MF 연쇄 RCE, mailcow SOGo 메일함 노출, Movable Type KEV 등재까지 실제 공격 대응 패치가 이어졌다.
+- AI: Google이 Gemini 모델 코드 일부 탈취를 공개했고, AWS는 OpenAI 에이전트를 Bedrock 관리형으로 내놨으며 OpenAI는 IPO를 앞두고 매출 중심으로 돌아섰다.
+Ansible·Docker 기반으로 인프라를 돌리는 입장에서는 Galaxy OAuth 승인 해제와 Citrix CEM 사용 여부 확인부터 처리하라.
+---
+title: Ansible Galaxy 침해, GitHub OAuth 토큰을 노린 악성 컬렉션 업로드... Galaxy 서비스 오프라인
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/hackers-breached-ansible-galaxy-and.html
+summary: 공격자가 Ansible Galaxy를 뚫고 DB에서 사용자 GitHub OAuth 토큰을 조회하는 컬렉션 14개를 올렸고, Galaxy는 토요일부터 내려가 있다.
+detail: StepSecurity에 따르면 공격자는 12월 7일 09:11~09:22 UTC 사이 exfilpoc·exfilprobe 등 이름의 컬렉션 14개를 업로드해 Galaxy DB의 GitHub OAuth 토큰을 조회하려 했다.
+- 토큰이 실제로 빠져나가거나 쓰였다는 공개 증거는 아직 없지만, Ansible 팀은 자격 증명을 교체하고 모든 Galaxy 세션을 종료했다.
+- 원인은 임포트 워커가 기본값으로 실행하는 ansible-doc이며, Red Hat은 일요일에 이 설정을 껐다. 자체 운영 galaxy_ng·Private Automation Hub는 galaxy-importer.cfg에서 run_ansible_doc = False 로 바꾸라는 권고다.
+- GitHub 설정의 Authorized OAuth Apps에서 Ansible Galaxy 승인을 해제하고, 배포용 Galaxy API 토큰도 교체해야 한다.
+- 검토된 1,026개 컬렉션 버전 중 일부는 git 태그와 대조가 안 됐고, artis3n.tailscale 1.2.1 등 같은 버전 덮어쓰기 9건은 원본 복구가 안 됐다.
+- Ansible 15.2.0과 community.general 14.2.0 릴리스는 Galaxy 복구 때까지 보류됐다.
+Ansible로 서버·K8s 노드를 프로비저닝한다면 12월 7일 이후 Galaxy에서 받은 컬렉션을 git 태그 기준으로 검증하고 GitHub OAuth 승인부터 끊어라.
+---
+title: Citrix Endpoint Management 클라우드 침해로 고객 데이터 유출, 저장된 자격 증명 전면 교체 권고
+category: IT
+importance: 5
+source: The Hacker News
+url: https://thehackernews.com/2026/12/citrix-says-hacker-stole-customer-data.html
+summary: 패치 없는 EOL 라이브러리 Apache Axis 1.4 취약점 CVE-2026-90436으로 Citrix CEM 클라우드 서버가 뚫려 고객 DB와 백업이 복사됐다.
+detail: Citrix는 공격자가 12월 24~25일경 Citrix Endpoint Management 클라우드에 침입해 고객 데이터를 복사했다고 밝혔다.
+- 침입 경로는 Apache Axis 1.4의 CVE-2026-90436(CVSS 9.8)으로, Apache Axis는 EOL인 1.x에 수정 릴리스를 내지 않겠다고 했다.
+- CISA는 11월 18일 이 취약점을 KEV에 등재했고, 침해는 등재 36일·공개 48일 뒤에 일어났다.
+- 공격자는 클라우드 서버 한 대를 장악한 뒤 서비스 자격 증명, 고객 DB, 백업 데이터까지 접근했다.
+- Citrix는 모든 클라우드 고객에게 API 키·토큰(Apple VPP·DEP 포함), APNs 인증서, 서비스로 설정한 AD·Entra ID 자격 증명(LDAP bind 계정 포함), 정책으로 배포한 Wi-Fi·VPN 비밀번호 교체를 권고했다.
+- 온프레미스 XenMobile Server는 10.15 Rolling Patch 15 Hotfix, 10.16 Rolling Patch 10 Hotfix 이상으로 올려야 한다.
+- 피해 기관 수와 공격 주체는 공개되지 않았다.
+EOL 라이브러리 하나가 클라우드 전체를 무너뜨린 사례라, 우리 eGov 레거시에 남아 있는 Axis 1.x 같은 SOAP 의존성부터 점검할 가치가 있다.
+---
+title: PaperCut NG/MF, 최대 4개 취약점 연쇄로 RCE 실제 공격... 26.0.8·25.0.15 긴급 패치
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/papercut-ships-urgent-patches-after.html
+summary: PaperCut이 소수 표적 공격에서 악용된 7개 취약점(치명적 2개)을 고친 26.0.8과 25.0.15를 내놨다.
+detail: PaperCut은 공격자가 최대 4개 취약점을 엮어 원격 코드 실행을 한 소수 표적 공격을 확인하고 NG/MF 26.0.8과 25.0.15를 배포했다.
+- 치명적 취약점은 MF의 Java 역직렬화 CVE-2026-160619(CVSS 9.2)와, 관리자 이름으로 정규화되는 사용자명을 이용한 권한 상승 CVE-2026-160620(CVSS 9.2)이다.
+- Windows·Linux·macOS의 모든 NG/MF 버전이 영향을 받고, Hive·Pocket·Mobility Print·Print Deploy는 해당 없다.
+- 24.x 이하는 패치가 없어 26.0.8로 올려야 하며, Linux·macOS는 26.0.8이 권장된다.
+- 업데이트만으로 기존 침해는 치료되지 않아, 의심되면 애플리케이션 서버를 재구축하고 깨끗한 백업으로 복구해야 한다.
+- 침해 지표로 카드 셀프 등록을 통한 내부 계정 생성 로그, server/lib-ext/ 의 낯선 .jar 파일, 89.124.117.240 방향 접속이 제시됐다.
+사내 인쇄 관리에 PaperCut을 쓴다면 버전 확인과 lib-ext 폴더 점검을 오늘 바로 하라.
+---
+title: mailcow, SOGo 비인증 파일 읽기 공격 경고... 모든 메일함 노출 가능, 2026-12b만 수정
+category: IT
+importance: 3
+source: The Hacker News
+url: https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html
+summary: 로그인 없이 SOGo 컨테이너 내부 파일을 읽는 결함이 악용되고 있으며, Dovecot 마스터 자격 증명을 통해 서버의 모든 메일함에 접근할 수 있다.
+detail: mailcow는 SOGo 컨테이너 안의 파일을 비인증 사용자가 읽을 수 있는 결함이 실제 공격에 쓰이고 있다고 경고했다.
+- 유일한 수정은 mailcow 2026-12b이며, 12월 16일 2026-12와 17일 2026-12a에는 수정이 없다. 아직 CVE는 없다.
+- 취약판과 패치판 모두 SOGo 5.12.14라 버전으로는 구분이 안 되고, sogo-mailcow 5.12.14-2와 dovecot-mailcow 2.3.21.1-7 이미지로 확인해야 한다.
+- 피해 범위가 큰 이유는 SOGo가 Dovecot 마스터 자격 증명을 쓰고, Dovecot 마스터 사용자는 어떤 메일함으로도 로그인할 수 있기 때문이다.
+- 업데이트를 미뤄야 하면 SKIP_SOGO=y로 웹메일·CalDAV·CardDAV·ActiveSync를 끄거나 nginx 우회 규칙을 넣으라고 안내했다.
+- DOVECOT_MASTER_PASS를 직접 지정했다면 업데이트 후 바꾸고 docker compose up -d를 다시 해야 한다.
+Docker로 메일 서버를 자체 운영하는 곳이라면 버전 번호가 아니라 이미지 태그로 패치 여부를 확인해야 한다는 점이 핵심이다.
+---
+title: ByteDance UI-TARS의 CVSS 10.0 MCP 서버 취약점 악용 중... npm 패키지 3개는 여전히 미패치
+category: IT
+importance: 4
+source: The Hacker News
+url: https://thehackernews.com/2026/12/hackers-exploit-cvss-100-bytedance-ui.html
+summary: 인증 없이 임의 명령을 실행할 수 있는 CVE-2026-81735가 실제 악용되고 있지만 GitHub 수정이 npm에 반영되지 않았다.
+detail: UI-TARS의 MCP 서버에서 핵심 기능에 인증이 빠진 CVE-2026-81735(CVSS 10.0)가 실제 공격에 쓰이고 있으며 VulnCheck KEV에 등재됐다.
+- Pluto Security가 6월 제보했고 ByteDance는 GitHub에 수정을 머지했지만 npm에는 반영하지 않은 채 11월 9일 프로젝트를 보관 처리했다.
+- 미패치 패키지는 mcp-http-server 1.2.4, @agent-infra/mcp-server-commands 1.2.29, @agent-infra/mcp-server-filesystem 1.2.29이다.
+- 8월 27일~12월 26일 다운로드는 명령 서버 11,481회, 파일시스템 서버 12,721회다.
+- Host 헤더를 검증하지 않아 DNS 리바인딩이 가능한 GHSA-h392-jwjc-v348(CVSS 9.6)도 함께 있다.
+- 권고는 프로젝트 제거, 예상치 못한 자식 프로세스 감시, --host 127.0.0.1로 명시 바인딩이다.
+로컬 AI 에이전트에 MCP 서버를 붙여 쓰고 있다면 의존성 목록에서 이 패키지들이 있는지 바로 확인하라.
+---
+title: Six Apart Movable Type 비인증 Perl 코드 실행 CVE-2026-139968, CISA KEV 등재
+category: IT
+importance: 2
+source: DEV Community (CVE Pulse)
+url: https://dev.to/jeff_shin/2026-12-29-security-briefing-high-and-critical-vulnerabilities-added-to-cisa-kev-5f8j
+summary: CVSS 9.8의 Movable Type 코드 인젝션 취약점이 12월 28일 KEV에 추가돼 연방기관 조치 기한이 12월 31일로 잡혔다.
+detail: CISA가 12월 28일 Six Apart Movable Type의 코드 인젝션 취약점 CVE-2026-139968을 KEV에 추가했다.
+- 인증 없이 임의 Perl 코드를 실행할 수 있으며 CVSS는 9.8, EPSS는 2.2%다.
+- 연방 민간기관의 조치 기한은 12월 31일이다.
+- 수정 버전은 각 라인별로 8.8.9, 9.0.13, 9.3.3 이상 등이다.
+- 국내 기관·기업 블로그나 홍보 사이트에 Movable Type이 남아 있는 경우가 있어 자산 목록 확인이 필요하다.
+직접 쓰지 않더라도 KEV 등재 항목은 외부 공개 웹 자산 점검 목록에 넣어두는 게 좋다.
+---
+title: Google, 해커가 Gemini 4 Hydrogen·Carbon 모델 코드 일부를 훔쳐갔다고 공개
+category: AI
+importance: 4
+source: Engadget
+url: https://www.engadget.com/2358887/google-says-a-hacker-stole-code-from-two-of-its-gemini-ai-models/
+summary: 직원 자격 증명 관련 취약점으로 클라우드 테스트 환경에 들어간 공격자가 Gemini 모델 두 종의 코드 일부를 가져갔다.
+detail: Google은 12월 29일, 공격자가 직원 자격 증명과 관련된 취약점을 이용해 클라우드 테스트 환경에 접근했다고 공개했다.
+- 해당 환경에는 Gemini 4 Hydrogen과 Carbon 모델의 코드가 저장돼 있었고, 공격자는 그중 일부를 확보했다.
+- 아키텍처까지 넘어갔는지는 밝히지 않았다.
+- 모델 변조, 내부자 관여, 고객·사용자·학습 데이터 무단 접근 징후는 없으며 차세대 미공개 모델 접근 흔적도 없다고 했다.
+- Google은 최근 자사와 다른 연구소 모델 코드를 노린 접근·증류·유출 시도가 여러 차례 있었다고 밝혔고, 수사기관과 공조 중이다.
+프런티어 연구소조차 자격 증명 하나로 뚫린다는 점에서, 우리 쪽 클라우드 테스트 환경의 키·권한 관리도 운영 환경 수준으로 봐야 한다.
+---
+title: AWS, OpenAI Codex 에이전트 루프를 관리형으로 돌리는 Bedrock Managed Agents for OpenAI 프리뷰
+category: AI
+importance: 4
+source: AWS Machine Learning Blog
+url: https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview
+summary: 추론과 세션 상태는 Bedrock에, 도구 실행은 고객이 관리하는 컴퓨팅에 두는 OpenAI 에이전트 관리형 서비스가 프리뷰로 나왔다.
+detail: AWS가 OpenAI의 Codex 하니스를 Amazon Bedrock의 관리형 기능으로 실행하는 Bedrock Managed Agents for OpenAI를 프리뷰로 공개했다.
+- API는 OpenAI Agents API 형식을 따르며 엔드포인트는 Bedrock 리전별 /openai/v1 경로다.
+- 실행 환경은 none, self_hosted, aws_bedrock_agentcore 중에서 고른다.
+- 요청은 IAM 역할 세션의 SigV4 서명만 허용하고 IAM 사용자와 루트 계정은 거부한다.
+- 예시 모델은 global.openai.gpt-5.6-luna 추론 프로필이며 Python 3.12 이상과 openai 패키지 bedrock 확장, boto3가 필요하다.
+- 일부 리전 프리뷰이고 별도 요금 없이 모델 추론과 AWS 리소스 비용만 낸다.
+AWS 계정 안에서 IAM·CloudTrail 통제를 유지한 채 코딩 에이전트를 붙일 수 있어, 사내 보안 심사 통과가 쉬워지는 구조다.
+---
+title: Microsoft 실험, 리더 없이 에이전트가 스스로 팀원을 뽑는 코딩 팀이 성능↑ 비용↓
+category: AI
+importance: 3
+source: THE DECODER
+url: https://the-decoder.com/ai-coding-agents-work-better-and-cheaper-when-you-fire-their-boss-microsoft-tests-suggest/
+summary: 고정된 역할 대신 필요할 때 팀원을 영입하는 SMAT 방식이 테스트 통과율 73%로 고정 팀(64%)보다 높고 비용은 40% 넘게 낮았다.
+detail: Microsoft 연구진이 SMAT라는 멀티 에이전트 코딩 방식을 실험했다. 책임자 에이전트 없이 누구든 빈틈을 발견하면 팀원을 영입할 수 있다.
+- GPT-6.2 Sol 기준 유연한 팀은 평균 73%의 테스트를 통과해 고정 팀의 64%를 앞섰다.
+- 비용은 고정 팀보다 40% 조금 넘게 적게 들었다.
+- FFmpeg를 재구현하는 과제에서는 영상 생성 코드가 빠졌는데 아무도 맡지 않은 사례가 있었다.
+- 다른 팀에서는 리드 에이전트가 팀원의 지적에도 누락된 오디오 코드를 배정하지 않았다.
+- 에이전트 팀 방식 자체가 쓸 만한지는 여전히 논쟁 중이라고 기사는 덧붙였다.
+에이전트를 여러 개 엮어 쓸 때 위계 설계보다 역할 공백을 누가 채우는지가 결과를 좌우한다는 점을 참고할 만하다.
+---
+title: OpenAI, 2027년 상반기 IPO 앞두고 사용자 성장보다 매출·효율 우선으로 전환
+category: AI
+importance: 3
+source: THE DECODER
+url: https://the-decoder.com/openai-prioritizes-revenue-and-efficiency-over-user-growth-ahead-of-its-planned-ipo/
+summary: FT 보도에 따르면 OpenAI가 직원들에게 매출을 최우선 지표로 삼으라고 지시했고, 제안 기업가치 1.25조 달러에 일부 투자자는 회의적이다.
+detail: Financial Times 보도를 인용해, OpenAI가 사용자 성장보다 매출을 우선하도록 방향을 바꾸고 2027년 상반기 IPO를 계속 추진한다고 전했다.
+- Greg Brockman은 가장 중요한 사업 지표가 매출이며 이를 끌어올리는 건 효율이라고 썼다.
+- 제안 기업가치는 1.25조 달러로, 경영진 이탈 이후 집중도와 리더십에 대한 비판 속에 일부 투자자가 회의적이다.
+- 2027년 매출원으로 특화 모델, 광고, 자체 칩을 꼽았고 Microsoft·Amazon·Google 클라우드 파트너를 통한 판매도 늘린다.
+- OpenAI는 6월 비공개 IPO 신청 사실을 밝혔다.
+AI API 공급사가 수익성 중심으로 돌아서면 요금·무료 한도 정책이 바뀔 수 있으니 의존 서비스는 대체 모델 경로를 확보해 둬라.
+---
+title: OpenAI Codex Cloud, Xcode 없이 브라우저에서 iPhone·iPad 앱 라이브 미리보기
+category: AI
+importance: 2
+source: THE DECODER
+url: https://the-decoder.com/openais-codex-cloud-brings-live-previews-of-iphone-and-ipad-apps-to-your-browser/
+summary: Codex Cloud 작업에서 만든 iOS 앱을 채팅 옆 대화형 미리보기로 바로 조작하고 수정 요청할 수 있게 됐다.
+detail: OpenAI가 Codex Cloud에 iPhone·iPad 앱의 대화형 라이브 미리보기를 추가했다.
+- 앱을 설명해 만들게 한 뒤 채팅 옆에서 직접 조작하며 변경을 요청할 수 있다.
+- ChatGPT Plus·Pro·Business 중 Codex Cloud 접근 권한이 있는 사용자가 대상이다.
+- 데스크톱과 iPhone 모두에서 Xcode 설정 없이 볼 수 있지만, Android와 Apple Watch 앱은 미지원이다.
+- 실제 네이티브 앱 빌드·서명·설치에는 여전히 Mac과 Xcode가 필요하다.
+백엔드 개발자도 API 연동용 간단한 모바일 목업을 빠르게 띄워볼 수 있는 도구로 쓸 만하다.
+---
+title: MiniMax, 내부 테스트에서 AI 공격이 방어망을 반복 돌파하자 보안 인프라 전면 개편
+category: AI
+importance: 2
+source: South China Morning Post
+url: https://www.scmp.com/tech/tech-trends/article/3379695/minimax-overhauls-cybersecurity-after-ai-systems-repeatedly-breach-its-defences
+summary: 상하이 AI 기업 MiniMax가 AI 기반 모의 침투가 예상보다 훨씬 빠르게 내부망 깊숙이 들어오자 보안 체계를 갈아엎었다고 밝혔다.
+detail: MiniMax는 12월 29일 WeChat 게시글로, 내부 테스트에서 AI 시스템이 방어망을 반복적으로 뚫어 사이버보안 인프라를 전면 개편했다고 발표했다.
+- 보안팀은 매일 내부망 깊숙이 들어오는 수많은 모의 침입에 대응하고 있다고 했다.
+- 시뮬레이션의 침투 속도가 예상을 크게 넘었다고 설명했다.
+- 과거 방어 경험에 의존하는 것만으로는 더 이상 충분하지 않다고 밝혔다.
+- 구체적 수치나 테스트에 쓴 AI 모델은 공개하지 않았다.
+AI 자동화 공격 속도가 사람 대응 주기를 넘어선다는 신호라, 패치 주기와 이상 탐지 자동화를 다시 볼 이유가 된다.
